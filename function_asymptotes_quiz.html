@@ -71,7 +71,6 @@
             <div class="flex justify-between items-center border-b border-slate-200 pb-4 mb-5 flex-wrap gap-4">
                 <div class="flex items-center gap-4">
                     <span class="text-xs font-bold text-sky-600 uppercase tracking-widest">Question Tracker &middot; <span id="idx-current">0</span> / <span id="idx-total">0</span></span>
-                    <span id="txt-tier-badge" class="px-2.5 py-1 rounded-md text-xs font-extrabold uppercase bg-slate-100 text-slate-600">Tier</span>
                 </div>
 
                 <!-- TIMER COMPONENT: Grouped tightly inside the primary top header control area -->
@@ -163,7 +162,7 @@
     const APP_LIMITS = {
         totalItems: 20,
         allocatedDurationSeconds: 1500, // 25 minutes
-        tiers: { easy: 7, medium: 7, hard: 6 }
+        mix: { easy: 10, medium: 10 }   // internal balance only (not shown to students)
     };
 
     let generatedSuite = [];
@@ -397,7 +396,7 @@
     const PIECEWISES = [pwRationalRadical, pwRadicalRational, pwRadicalCancel, pwRationalPoly];
 
     // ==========================================================
-    // QUESTION GENERATORS  (22 engines: 8 easy, 8 medium, 6 hard)
+    // QUESTION GENERATORS  (simple + medium only)
     // ==========================================================
     const GENERATORS = [
         // ===================== EASY =====================
@@ -478,41 +477,137 @@
             return mcqAsym(single(quotRad({ p, q, k })));
         } },
 
-        // ===================== HARD =====================
-        { t: 'hard', c: 'ASYMPTOTES (RATIONAL / RADICAL PIECEWISE)', m: () => mcqAsym(pwRationalRadical()) },
-        { t: 'hard', c: 'ASYMPTOTES (RADICAL / RATIONAL PIECEWISE)', m: () => mcqAsym(pwRadicalRational()) },
-        { t: 'hard', c: 'ASYMPTOTES (RADICAL / RATIONAL WITH CANCELLATION)', m: () => mcqAsym(pwRadicalCancel()) },
-        { t: 'hard', c: 'ASYMPTOTES (RATIONAL / POLYNOMIAL PIECEWISE)', m: () => mcqAsym(pwRationalPoly()) },
-        { t: 'hard', c: 'ASYMPTOTES OF A PIECEWISE FUNCTION (TRUE / FALSE)', m: () => {
-            const M = pick(PIECEWISES)(), good = Math.random() < 0.5, kind = pick(['va', 'ha', 'none', 'count']);
-            let stmt, truth;
-            if (kind === 'va' && (good ? M.va.length : true)) { const v = claimVA(M, good); stmt = '$x=' + v + '$ is a vertical asymptote to the curve of $f$.'; truth = M.va.includes(v); }
-            else if (kind === 'ha') {
-                const side = pick(['pos', 'neg']), h = claimHA(M, good, side), sd = side === 'pos' ? PI : MI;
-                if (h) { stmt = 'The line $' + yTex(h) + '$ is a horizontal asymptote to the curve of $f$ at $' + sd + '$.'; const have = side === 'pos' ? M.hp : M.hn; truth = !!(have && frEq(have, h)); }
-            }
-            if (!stmt && kind === 'none') { const side = pick(['pos', 'neg']), have = side === 'pos' ? M.hp : M.hn; stmt = 'The curve of $f$ has no horizontal asymptote at $' + (side === 'pos' ? PI : MI) + '$.'; truth = !have; }
-            if (!stmt) { const n = countAsym(M), k = good ? n : pick([n + 1, Math.max(0, n - 1), n + 2].filter(x => x !== n)); stmt = 'The curve of $f$ has exactly ' + k + ' asymptote' + (k === 1 ? '' : 's') + ' (horizontal or vertical).'; truth = (k === n); }
-            return { tf: true, truth: truth ? 'TRUE' : 'FALSE', pre: 'Let $f$ be the function defined by:', eq: M.eq, post: TFQ(stmt) };
+        // ===================== MORE EASY =====================
+        // concepts: asymptotes and limits, TRUE / FALSE
+        { t: 'easy', c: 'ASYMPTOTES AND LIMITS (CONCEPTS, TRUE / FALSE)', m: () => {
+            const s = pick([
+                ['If $@displaystyle @lim_{x @to a^{+}} f(x)=+@infty$, then the line $x=a$ is a vertical asymptote to the curve of $f$.', true],
+                ['If $@displaystyle @lim_{x @to a^{-}} f(x)=-@infty$, then the line $x=a$ is a vertical asymptote to the curve of $f$.', true],
+                ['If $@displaystyle @lim_{x @to +@infty} f(x)=L$, where $L$ is a real number, then the line $y=L$ is a horizontal asymptote to the curve of $f$.', true],
+                ['If $@displaystyle @lim_{x @to +@infty} f(x)=+@infty$, then the curve of $f$ has a horizontal asymptote.', false],
+                ['If $@displaystyle @lim_{x @to a} f(x)=L$, where $L$ is a real number, then the line $x=a$ is a vertical asymptote to the curve of $f$.', false],
+                ['The curve of a function can have at most two horizontal asymptotes.', true],
+                ['The curve of a polynomial function of degree $2$ has no horizontal asymptote and no vertical asymptote.', true],
+                ['If $x=a$ is a vertical asymptote to the curve of $f$, then $f$ is continuous at $a$.', false],
+                ['The $x$-axis is a horizontal asymptote to the curve of $f(x)=@dfrac{1}{x}$.', true]
+            ]);
+            return { tf: true, truth: s[1] ? 'TRUE' : 'FALSE', pre: TFQ(s[0]), eq: '', post: '' };
         } },
-        { t: 'hard', c: 'FINDING a (NO VERTICAL ASYMPTOTE / RADICAL)', m: () => {
+        // read the asymptote from a limit
+        { t: 'easy', c: 'READING AN ASYMPTOTE FROM A LIMIT', m: () => {
+            const v = nz(-6, 6);
             if (Math.random() < 0.5) {
-                const r = nz(-4, 4), b = ri(-4, 4), a = -r * r - b * r;
-                return { pre: 'Let $f$ be the function defined by:', eq: tx('f(x)=') + F(T([[1, 'x^2'], [b, 'x'], [1, 'a']]), P([1, -r])),
-                    post: Q('If the curve of $f$ has no vertical asymptote, then $a=$'),
-                    res: { ans: String(a), fakes: [String(r * r), String(-a), String(b * r), String(-r * r), String(a + 1), String(r)] } };
+                const sd = pick([PI, MI]);
+                return { pre: Q('Let $f$ be a function such that $@displaystyle @lim_{x @to ' + sd + '} f(x)=' + v + '$.'),
+                    post: Q('The curve of $f$ admits an asymptote of equation:'),
+                    res: { ans: 'y=' + v, fakes: ['x=' + v, 'y=' + (-v), 'x=' + (-v), 'y=0'] } };
             }
-            const h = pick([2, 3, 4]), r = ri(-4, 4), B = ri(-3, 3), a = h * h, C = Math.floor(B * B / (4 * a)) + ri(1, 4);
-            return { pre: 'Let $f$ be the function defined by:', eq: tx('f(x)=') + F(SQ(T([[1, 'ax^2'], [B, 'x'], [C, '']])), P([1, -r])),
-                post: Q('If the curve of $f$ admits a horizontal asymptote of equation $y=' + h + '$ at $' + PI + '$, then $a=$'),
-                res: { ans: String(a), fakes: [String(h), String(2 * h), String(a + 1), String(-a), String(h + 1)] } };
-        } }
+            const sd = pick(['+', '-']), inf = pick([PI, MI]);
+            return { pre: Q('Let $f$ be a function such that $@displaystyle @lim_{x @to ' + v + '^{' + sd + '}} f(x)=' + inf + '$.'),
+                post: Q('The curve of $f$ admits an asymptote of equation:'),
+                res: { ans: 'x=' + v, fakes: ['y=' + v, 'x=' + (-v), 'y=' + (-v), 'y=0'] } };
+        } },
+        // limit at infinity, equal degrees
+        { t: 'easy', c: 'LIMIT AT INFINITY (SAME DEGREES)', m: () => {
+            const d = pick([1, 2, 3]), p = nz(-6, 6), sd = pick([PI, MI]), deg = pick([1, 2]);
+            const N = deg === 1 ? T([[p, 'x'], [ri(-5, 5), '']]) : T([[p, 'x^2'], [ri(-4, 4), 'x'], [ri(-5, 5), '']]);
+            const D = deg === 1 ? T([[d, 'x'], [ri(-5, 5), '']]) : T([[d, 'x^2'], [ri(-4, 4), 'x'], [ri(-5, 5), '']]);
+            return { pre: 'Let $f$ be the function defined by:', eq: tx('f(x)=') + F(N, D),
+                post: Q('$@displaystyle @lim_{x @to ' + sd + '} f(x)=$'),
+                res: { ans: frac(p, d), fakes: [frac(-p, d), frac(d, p), '0', PI, MI, String(p)] } };
+        } },
+        // limit on each side of a pole
+        { t: 'easy', c: 'LIMIT NEAR A POLE (ONE-SIDED)', m: () => {
+            const r = nz(-4, 4), p = nz(-4, 4); let q; do { q = ri(-6, 6); } while (p * r + q === 0);
+            const side = pick(['+', '-']), nv = p * r + q, pos = (nv > 0) === (side === '+');
+            return { pre: 'Let $f$ be the function defined by:', eq: tx('f(x)=') + F(T([[p, 'x'], [q, '']]), P([1, -r])),
+                post: Q('$@displaystyle @lim_{x @to ' + r + '^{' + side + '}} f(x)=$'),
+                res: { ans: pos ? PI : MI, fakes: [pos ? MI : PI, '0', String(nv), String(p)] } };
+        } },
+        // horizontal asymptote, MCQ
+        { t: 'easy', c: 'HORIZONTAL ASYMPTOTE (QUADRATIC OVER QUADRATIC)', m: () => {
+            const M = tNoRealDen(2);
+            return { pre: 'Let $f$ be the function defined by:', eq: M.eq, post: Q('The curve of $f$ admits a horizontal asymptote of equation:'),
+                res: { ans: itemTex(M.items[0]), fakes: M.dec.filter(d => d.t === 'y').map(itemTex) } };
+        } },
+        // vertical asymptotes, MCQ
+        { t: 'easy', c: 'VERTICAL ASYMPTOTES (TWO POLES)', m: () => {
+            const M = tTwoPoles(1), V = M.items.filter(i => i.t === 'x'), X = n => ({ t: 'x', n, d: 1 });
+            return { pre: 'Let $f$ be the function defined by:', eq: M.eq, post: Q('The equations of the vertical asymptotes of the curve of $f$ are:'),
+                res: { ans: setTex(V), fakes: [setTex([X(-V[0].n), X(-V[1].n)]), setTex([V[0]]), setTex([V[1]]), setTex([V[0], X(V[1].n + 1)]), setTex([X(V[0].n + 1), V[1]]), setTex([V[0], X(-V[1].n)])] } };
+        } },
+        // no vertical asymptote, TRUE / FALSE
+        { t: 'easy', c: 'NO VERTICAL ASYMPTOTE (DENOMINATOR NEVER ZERO)', m: () => {
+            const M = tNoRealDen(pick([1, 2])), good = Math.random() < 0.5;
+            return { tf: true, truth: good ? 'TRUE' : 'FALSE', pre: 'Let $f$ be the function defined by:', eq: M.eq,
+                post: TFQ(good ? 'The curve of $f$ has no vertical asymptote.' : 'The curve of $f$ has a vertical asymptote.') };
+        } },
+        // asymptotes of a function whose denominator never vanishes
+        { t: 'easy', c: 'ASYMPTOTES (DENOMINATOR NEVER ZERO)', m: () => mcqAsym(tNoRealDen(2)) },
+        // find a, homographic function
+        { t: 'easy', c: 'FINDING a FROM A VERTICAL ASYMPTOTE (HOMOGRAPHIC)', m: () => {
+            const r = pick([1, 2, -1, -2, 4, -4]), d0 = pick([1, 2, 3, 4]), p = nz(-4, 4); let q; do { q = ri(-6, 6); } while (p * r + q === 0);
+            return { pre: 'Let $f$ be the function defined by:', eq: tx('f(x)=') + F(T([[p, 'x'], [q, '']]), T([[1, 'ax'], [d0, '']])),
+                post: Q('If the curve of $f$ admits a vertical asymptote of equation $x=' + r + '$, then $a=$'), res: NUM(-d0, r) };
+        } },
+        // limit at infinity, TRUE / FALSE
+        { t: 'easy', c: 'LIMIT AT INFINITY (TRUE / FALSE)', m: () => {
+            const M = tNoRealDen(2), good = Math.random() < 0.5, h = M.items[0], sd = pick([PI, MI]);
+            const bad = pick(M.dec.filter(d => d.t === 'y')), v = good ? h : bad;
+            return { tf: true, truth: good ? 'TRUE' : 'FALSE', pre: 'Let $f$ be the function defined by:', eq: M.eq,
+                post: TFQ('$@displaystyle @lim_{x @to ' + sd + '} f(x)=' + frac(v.n, v.d) + '$.') };
+        } },
+
+        // ===================== MORE MEDIUM =====================
+        // limit at a pole, TRUE / FALSE (two poles, sign study)
+        { t: 'medium', c: 'LIMIT AT A POLE (TRUE / FALSE)', m: () => {
+            const M = tTwoPoles(pick([1, 2])), r = pick(M.va), side = pick(['+', '-']), inf = pick([PI, MI]);
+            const val = M.pieces[0].f(r + (side === '+' ? 1 : -1) * 1e-6);
+            return { tf: true, truth: ((val > 0) === (inf === PI)) ? 'TRUE' : 'FALSE', pre: 'Let $f$ be the function defined by:', eq: M.eq,
+                post: TFQ('$@displaystyle @lim_{x @to ' + r + '^{' + side + '}} f(x)=' + inf + '$.') };
+        } },
+        // limit at infinity of a radical quotient
+        { t: 'medium', c: 'LIMIT AT INFINITY (RADICAL QUOTIENT)', m: () => {
+            const r = ri(-4, 4), k = ri(1, 3), B = ri(-4, 4), C = Math.floor(B * B / (4 * k * k)) + ri(1, 4), plus = Math.random() < 0.5;
+            const M = single(radQuot({ k, B, C, r }));
+            return { pre: 'Let $f$ be the function defined by:', eq: M.eq,
+                post: Q('$@displaystyle @lim_{x @to ' + (plus ? PI : MI) + '} f(x)=$'),
+                res: { ans: frac(plus ? k : -k, 1), fakes: [frac(plus ? -k : k, 1), '0', PI, MI, String(k * k)] } };
+        } },
+        // limit at infinity by comparing degrees
+        { t: 'medium', c: 'LIMIT AT INFINITY (COMPARING DEGREES)', m: () => {
+            const dD = pick([1, 2]), diff = pick([-1, 0, 1, 2]), dN = dD + diff, p = nz(-4, 4), d = nz(-3, 3), plus = Math.random() < 0.5;
+            const N = randPoly(dN, p), D = randPoly(dD, d);
+            let ans;
+            if (diff < 0) ans = '0';
+            else if (diff === 0) ans = frac(p, d);
+            else { const sign = Math.sign(p / d) * (plus ? 1 : (diff % 2 ? -1 : 1)); ans = sign > 0 ? PI : MI; }
+            return { pre: 'Let $f$ be the function defined by:', eq: tx('f(x)=') + F(P(N), P(D)),
+                post: Q('$@displaystyle @lim_{x @to ' + (plus ? PI : MI) + '} f(x)=$'),
+                res: { ans, fakes: ['0', PI, MI, frac(p, d), frac(d, p), frac(-p, d)] } };
+        } },
+        // two parameters from two asymptotes
+        { t: 'medium', c: 'FINDING TWO PARAMETERS FROM TWO ASYMPTOTES', m: () => {
+            let r, h; do { r = nz(-4, 4); h = nz(-4, 4); } while (h * r + 1 === 0);
+            const mk = (x, y) => tx('a=' + x + ',@quad c=' + y);
+            return { pre: 'Let $f$ be the function defined by:', eq: tx('f(x)=') + F(T([[1, 'ax'], [1, '']]), T([[1, 'x'], [1, 'c']])),
+                post: Q('If the lines $x=' + r + '$ and $y=' + h + '$ are asymptotes to the curve of $f$, then:'),
+                res: { ans: mk(h, -r), fakes: [mk(r, h), mk(-h, r), mk(-h, -r), mk(h, r), mk(h + 1, -r), mk(h, -r + 1), mk(-r, h)] } };
+        } },
+        // number of asymptotes, MCQ
+        { t: 'medium', c: 'NUMBER OF ASYMPTOTES (MCQ)', m: () => {
+            const M = pick(RATIONALS)(), n = countAsym(M);
+            return { pre: 'Let $f$ be the function defined by:', eq: M.eq, post: Q('The number of asymptotes (horizontal or vertical) of the curve of $f$ is:'),
+                res: { ans: String(n), fakes: ['0', '1', '2', '3', '4'] } };
+        } },
+        // numerator degree greater than denominator degree: only the vertical asymptote counts
+        { t: 'medium', c: 'ASYMPTOTES (DEGREE OF NUMERATOR > DEGREE OF DENOMINATOR)', m: () => mcqAsym(tObliqueLike()) }
     ];
 
     function buildProblem(g) {
         const o = g.m();
         return {
-            tier: g.t, categoryType: g.c, type: o.tf ? 'TF' : 'MCQ',
+            categoryType: g.c, type: o.tf ? 'TF' : 'MCQ',
             prompt: o.pre || '', svg: '', equation: o.eq || '', post: o.post || '',
             pool: o.tf ? [] : buildChoices(o.res.ans, o.res.fakes),
             val: null, solution: o.tf ? o.truth : o.res.ans
@@ -521,9 +616,8 @@
 
     function generateEntireQuizSuite() {
         generatedSuite = [];
-        ['easy', 'medium', 'hard'].forEach(tier => {
-            const gens = shuffleArray(GENERATORS.filter(g => g.t === tier)).slice(0, APP_LIMITS.tiers[tier]);
-            gens.forEach(g => generatedSuite.push(buildProblem(g)));
+        ['easy', 'medium'].forEach(level => {
+            shuffleArray(GENERATORS.filter(g => g.t === level)).slice(0, APP_LIMITS.mix[level]).forEach(g => generatedSuite.push(buildProblem(g)));
         });
     }
 
@@ -562,7 +656,6 @@
 
         document.getElementById('idx-current').innerText = traversalIndex + 1;
         document.getElementById('idx-total').innerText = APP_LIMITS.totalItems;
-        document.getElementById('txt-tier-badge').innerText = activeProblem.tier + " tier";
 
         const postBlock = activeProblem.post ? `<div style="font-size:1.1rem; font-weight:600; margin-top:6px;">${activeProblem.post}</div>` : "";
         document.getElementById('math-prompt-container').innerHTML = `

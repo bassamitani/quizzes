@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Function derivatives - Grade 11</title>
+    <!-- Tailwind CSS Styling Framework CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- KaTeX Mathematical Typography Notation Engine Setup CDN -->                  
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+ <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+        onload="renderMathInElement(document.body, {
+            delimiters: [
+                {left: '$$', right: '$$', display: true},
+                {left: '$', right: '$', display: false},
+                {left: '\\(', right: '\\)', display: false},
+                {left: '\\[', right: '\\]', display: true}
+            ],
+            throwOnError: false
+        });">
+        </script>
+
+         <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <style>
+        :root {
+            --primary: #0284c7; --primary-hover: #0369a1; --bg-main: #f8fafc;
+            --bg-surface: #ffffff; --border-color: #cbd5e1; --text-main: #0f172a;
+            --text-muted: #475569; --success: #16a34a; --error: #dc2626;
+        }
+        body { background-color: var(--bg-main); color: var(--text-main); font-family: system-ui, sans-serif; }
+        .hidden { display: none !important; }
+        .opt-btn {
+            background-color: var(--bg-surface); border: 1px solid var(--border-color);
+            border-radius: 8px; cursor: pointer; transition: all 0.2s ease; font-size: 1.05rem;
+        }
+        .opt-btn:hover { border-color: var(--primary); background-color: #f0f9ff; }
+        .opt-btn.active { border-color: var(--primary); background-color: #e0f2fe; font-weight: 600; box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.15); }
+        .report-item { background: var(--bg-surface); border-radius: 10px; padding: 14px; margin-bottom: 12px; border-left: 5px solid #cbd5e1; }
+        .report-item.pass { border-left-color: var(--success); }
+        .report-item.fail { border-left-color: var(--error); }
+            .katex { font-size: 1.12em; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+    <!-- Credentials Authentication Entry Stage -->
+    <div id="stage-auth" class="max-w-md mx-auto my-auto p-8 bg-white rounded-2xl shadow-xl mt-12 border border-slate-200">
+        <h2 class="text-2xl font-extrabold text-slate-800 text-center tracking-tight mb-2">Function derivatives</h2>
+        <p class="text-sm text-slate-500 text-center mb-8">Grade 11 &middot; 20 questions &middot; 25 minutes</p>
+
+        <div class="space-y-5">
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">Student Full Name</label>
+                <input type="text" id="student-name" placeholder="John Doe" class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white text-sm transition">
+            </div>
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">Assigned Class Section</label>
+                <input type="text" id="student-section" placeholder="Grade 11-A" class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white text-sm transition">
+            </div>
+            <button id="action-start" class="w-full bg-sky-600 text-white font-bold py-3.5 px-4 rounded-xl shadow-md hover:bg-sky-700 transition cursor-pointer text-sm tracking-wider uppercase mt-4">Start Quiz</button>
+        </div>
+    </div>
+
+    <!-- FIXED: Active Test Core Engine Integrated Inside One Single Unified Main Box Header Layout -->
+    <div id="stage-engine" class="hidden max-w-4xl mx-auto w-full px-4 py-6 flex-grow">
+        <div class="w-full bg-white rounded-2xl shadow-lg border border-slate-200 p-6 flex flex-col justify-between min-h-[550px]">
+
+            <!-- HEADER INFO BAR: Time tracking and Question counts grouped inside the single main container block -->
+            <div class="flex justify-between items-center border-b border-slate-200 pb-4 mb-5 flex-wrap gap-4">
+                <div class="flex items-center gap-4">
+                    <span class="text-xs font-bold text-sky-600 uppercase tracking-widest">Question Tracker &middot; <span id="idx-current">0</span> / <span id="idx-total">0</span></span>
+                </div>
+
+                <!-- TIMER COMPONENT: Grouped tightly inside the primary top header control area -->
+                <div id="meter-container" class="hidden flex items-center gap-3 bg-slate-900 px-4 py-2 rounded-xl text-white shadow-inner">
+                    <span class="text-[10px] uppercase font-black tracking-wider text-slate-400">Remaining:</span>
+                    <span id="clock-countdown" class="text-lg font-black tracking-tight font-mono text-sky-400">25:00</span>
+                    <div class="w-16 bg-slate-800 rounded-full h-1.5 overflow-hidden hidden sm:block">
+                        <div id="meter-progress" class="bg-sky-400 h-full transition-all duration-1000" style="width: 100%;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Central Content Presentation Window -->
+            <div class="flex-grow flex flex-col justify-center">
+                <div id="math-prompt-container" class="mb-6"></div>
+
+                <div id="interactive-zone" class="w-full flex flex-col items-center justify-center mb-6">
+                    <div id="box-mcq" class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full"></div>
+                    <div id="box-num" class="hidden w-full flex flex-col items-center gap-2">
+                        <input id="num-input" type="text" inputmode="decimal" autocomplete="off" placeholder="Your answer" class="w-48 text-center text-xl font-bold px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white">
+                        <p class="text-xs text-slate-400">Write a number (integer, decimal or fraction such as 1/2)</p>
+                    </div>
+                    <div id="box-tf" class="hidden flex gap-4 w-full justify-center">
+                        <button class="flag-tf opt-btn px-8 py-3.5 text-center font-bold text-lg min-w-[140px]" data-core="TRUE">TRUE</button>
+                        <button class="flag-tf opt-btn px-8 py-3.5 text-center font-bold text-lg min-w-[140px]" data-core="FALSE">FALSE</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lower Layout Shortcut Matrix Navigation Row -->
+            <div class="border-t border-slate-100 pt-4 mt-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+                <!-- Grid Shortcuts inline at the bottom left -->
+                <div class="flex flex-wrap gap-1.5 items-center">
+                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mr-1 hidden md:block">Overview:</span>
+                    <div id="navigation-shortcut-grid" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <!-- Navigation Action Buttons -->
+                <div class="flex gap-3 justify-end w-full sm:w-auto">
+                    <button id="action-back" class="px-5 py-2 border border-slate-300 rounded-xl font-medium text-slate-700 bg-white hover:bg-slate-50 disabled:opacity-40 text-sm transition cursor-pointer">&larr; Back</button>
+                    <button id="action-forward" class="px-6 py-2 bg-sky-600 text-white rounded-xl font-bold hover:bg-sky-700 text-sm shadow transition cursor-pointer">Next &rarr;</button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+    <!-- Final Diagnostic Summary Sheet Layout -->
+    <div id="stage-summary" class="hidden max-w-3xl mx-auto w-full px-4 py-8">
+        <div class="bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden mb-6">
+            <div class="bg-gradient-to-r from-sky-600 to-indigo-700 p-6 text-white flex justify-between items-center flex-wrap gap-4">
+                <div>
+                    <h1 class="text-2xl font-black tracking-tight">Performance Summary Report</h1>
+                    <p class="text-sky-100 text-xs mt-1">Function derivatives &middot; Grade 11</p>
+                </div>
+                <button onclick="triggerDirectPdfDownload()" class="bg-white/10 px-4 py-2 rounded-lg text-xs font-bold hover:bg-white/20 transition cursor-pointer shadow-sm border border-white/10 text-white">Download as PDF</button>
+            </div>
+
+            <div class="grid grid-cols-3 text-center border-b border-slate-100 bg-slate-50 py-4">
+                <div>
+                    <div id="m-correct" class="text-2xl font-extrabold text-emerald-600">0</div>
+                    <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Correct</div>
+                </div>
+                <div class="border-x border-slate-200">
+                    <div id="m-incorrect" class="text-2xl font-extrabold text-rose-600">0</div>
+                    <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Incorrect</div>
+                </div>
+                <div>
+                    <div id="m-percent" class="text-2xl font-extrabold text-sky-600">0%</div>
+                    <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Score Rate</div>
+                </div>
+            </div>
+
+                    <!-- Dynamic Question Injections -->
+                        <div id="report-injection-zone" class="p-6 space-y-4 bg-slate-50/50"></div>
+                </div>
+
+                <!-- FIXED: Repositioned standalone PDF action handler bar to the absolute bottom of the page structure -->
+                <div class="flex flex-col sm:flex-row gap-3 w-full mt-4">
+                        <button id="action-pdf-bottom" onclick="triggerDirectPdfDownload()" class="flex-grow bg-sky-600 text-white font-bold py-3.5 px-4 rounded-xl shadow-md hover:bg-sky-700 transition cursor-pointer text-sm text-center uppercase tracking-wider">Save as PDF</button>
+                        <button id="action-retry" class="w-full sm:w-1/3 bg-slate-800 text-white font-bold py-3 px-4 rounded-xl shadow hover:bg-slate-900 transition cursor-pointer text-sm text-center uppercase tracking-wider">Retake Quiz</button>
+                </div>
+        </div>
+
+    <footer class="w-full py-4 text-center text-xs text-slate-400 border-t border-slate-200 mt-12 bg-white">
+        &copy; 2026 Function Derivatives Assessment Suite &bull; Academic Diagnostic Engine
+    </footer>
+
+<script>
+    const APP_LIMITS = {
+        totalItems: 20,
+        allocatedDurationSeconds: 1500, // 25 minutes
+        mix: { easy: 10, medium: 10 }   // internal balance only (not shown to students)
+    };
+
+    let generatedSuite = [];
+    let traversalIndex = 0;
+    let storedResponses = {};
+    let timeTrackingRemaining = APP_LIMITS.allocatedDurationSeconds;
+    let schedulerHandle = null;
+    let formattedQuizStartTimeStamp = "";
+
+    // ---------- helpers (write LaTeX with @ instead of a backslash) ----------
+    const BS = String.fromCharCode(92);
+    function tx(s) { return s.split('@').join(BS); }
+    function shuffleArray(arr) {
+        const a = arr.slice();
+        for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+        return a;
+    }
+    const ri = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+    const pick = arr => arr[ri(0, arr.length - 1)];
+    const sg = () => Math.random() < 0.5 ? 1 : -1;
+    const nz = (a, b) => { let v = 0; while (!v) v = ri(a, b); return v; };
+    const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
+    const PI = tx('+@infty'), MI = tx('-@infty');
+    const LE = tx('@le'), GE = tx('@ge'), NE = tx('@ne'), IN = tx('@in'), LT = tx('@lt'), GT = tx('@gt');
+    const CUP = tx(' @cup ');
+    const ALLR = ']' + MI + ';' + PI + '[';
+
+    // reduced fraction / integer as LaTeX
+    function frac(n, d) {
+        const g = gcd(n, d) || 1; n /= g; d /= g;
+        if (d < 0) { n = -n; d = -d; }
+        return d === 1 ? String(n) : (n < 0 ? '-' : '') + tx('@frac{' + Math.abs(n) + '}{' + d + '}');
+    }
+    // terms: [[coef, body], ...] -> "3x^2 - x + 5"
+    function T(ts) {
+        let s = '';
+        ts.forEach(([a, b]) => {
+            if (!a) return;
+            const m = Math.abs(a), c = (m === 1 && b) ? '' : m;
+            s += (s === '' ? (a < 0 ? '-' : '') : (a < 0 ? ' - ' : ' + ')) + c + b;
+        });
+        return s || '0';
+    }
+    // polynomial in x, coefficients from the highest degree down
+    function P(c) { const n = c.length - 1; return T(c.map((a, i) => { const d = n - i; return [a, d > 1 ? 'x^' + d : d === 1 ? 'x' : '']; })); }
+    const F = (n, d) => tx('@frac{' + n + '}{' + d + '}');
+    const SQ = body => tx('@sqrt{') + body + '}';
+    // set "R minus {a ; b}" and interval helpers
+    const setR = v => tx('@mathbb{R} @setminus @{') + [...new Set(v)].sort((a, b) => a - b).join(' ; ') + tx('@}');
+    // piecewise function  f(x) = { ... }   rows = [[expression, condition], ...]
+    const CASE = rows => tx('f(x)=@begin{cases} ') +
+        rows.map(r => tx('@displaystyle ') + r[0] + tx(' & @text{if } ') + r[1]).join(tx(' @@[6pt] ')) + tx(' @end{cases}');
+    const DEF = 'Let $f$ be the function defined by:';
+    const TFQ = s => 'True or False: ' + tx(s);
+    const Q = s => tx(s);
+
+    // numeric answer + plausible wrong options
+    const NUM = (n, d = 1) => ({ ans: frac(n, d),
+        fakes: [frac(-n, d), frac(2 * n, d), frac(n, 2 * d), frac(n + 1, d), frac(n - 1, d), n ? frac(d, n) : '1', '0', '1', frac(n + 2, d)] });
+
+    function buildChoices(correct, fakes) {
+        const o = [correct];
+        shuffleArray(fakes).forEach(f => { if (o.length < 4 && f != null && !o.includes(f)) o.push(f); });
+        let g = 0;
+        while (o.length < 4 && g++ < 80) { const t = String(ri(-12, 12)); if (!o.includes(t)) o.push(t); }
+        return shuffleArray(o);
+    }
+
+
+    // ==========================================================
+    // SMALL EXACT CAS: expression trees, differentiation, printing, exact values
+    // (no trigonometric functions; integer / half-integer powers of x; negative exponents allowed)
+    // ==========================================================
+    const EPS = 1e-9;
+    const TXT = s => tx('@text{') + s + '}';
+    const FR = (n, d = 1) => { const g = gcd(n, d) || 1; n /= g; d /= g; if (d < 0) { n = -n; d = -d; } return { n: n === 0 ? 0 : n, d }; };
+    const radd = (a, b) => FR(a.n * b.d + b.n * a.d, a.d * b.d);
+    const rmulf = (a, b) => FR(a.n * b.n, a.d * b.d);
+    const rrec = a => FR(a.d, a.n);
+    const req = (a, b) => a.n === b.n && a.d === b.d;
+    const rtex = a => frac(a.n, a.d);
+    const braceSet = arr => tx('@{') + [...new Set(arr)].sort((a, b) => a - b).join(' ; ') + tx('@}');
+    const PAIR = (x, y) => tx('a=' + x + ',@quad b=' + y);
+    const pairFakes = (a, b) => [PAIR(b, a), PAIR(-a, b), PAIR(a, -b), PAIR(a + 1, b), PAIR(a, b + 1), PAIR(-a, -b), PAIR(a - 1, b - 1)];
+
+    let VARNAME = 'x', FNNAME = 'f';
+    const Nn = v => ({ t: 'n', v: typeof v === 'number' ? FR(v) : v });
+    const XV = () => ({ t: 'x' });
+    const SYM = s => ({ t: 'sym', s: s + ' ' });
+    const addRaw = (...a) => ({ t: 'add', a });
+    const FN = () => ({ t: 'fn' });
+    const isN = e => e.t === 'n';
+    const isXPow = e => e.t === 'pow' && e.b.t === 'x';
+    const W = f => f.t === 'sym' ? 0 : (f.t === 'x' || isXPow(f)) ? 1 : f.t === 'sqrt' ? 2 : (f.t === 'fn' || f.t === 'fnd') ? 2 : f.t === 'pow' ? 3 : f.t === 'add' ? 4 : f.t === 'div' ? 5 : 3;
+    const coefOf = e => isN(e) ? e.v : (e.t === 'mul' && isN(e.a[0]) ? e.a[0].v : FR(1));
+    function withCoef(e, c) {
+        let base;
+        if (isN(e)) base = null; else if (e.t === 'mul' && isN(e.a[0])) { const r = e.a.slice(1); base = r.length === 1 ? r[0] : { t: 'mul', a: r }; } else base = e;
+        if (!base) return Nn(c);
+        if (req(c, FR(1))) return base;
+        return { t: 'mul', a: [Nn(c)].concat(base.t === 'mul' ? base.a : [base]) };
+    }
+    function add(...ts) {
+        const flat = []; const push = t => { if (t.t === 'add') t.a.forEach(push); else flat.push(t); }; ts.forEach(push);
+        let c = FR(0); const rest = [];
+        flat.forEach(t => { if (isN(t)) c = radd(c, t.v); else rest.push(t); });
+        if (c.n !== 0) rest.push(Nn(c));
+        if (!rest.length) return Nn(0);
+        return rest.length === 1 ? rest[0] : { t: 'add', a: rest };
+    }
+    function mul(...fs) {
+        const flat = []; const push = f => { if (f.t === 'mul') f.a.forEach(push); else flat.push(f); }; fs.forEach(push);
+        let c = FR(1); const rest = [];
+        flat.forEach(f => { if (isN(f)) c = rmulf(c, f.v); else rest.push(f); });
+        if (c.n === 0) return Nn(0);
+        // merge powers of the same base (x^5 * x -> x^6)
+        const groups = [], seen = {};
+        rest.forEach(f => {
+            if (f.t === 'sqrt' || f.t === 'div' || f.t === 'fn' || f.t === 'fnd' || f.t === 'sym') { groups.push({ f }); return; }
+            const base = f.t === 'pow' ? f.b : f, E = f.t === 'pow' ? f.e : FR(1), key = JSON.stringify(base);
+            if (seen[key] !== undefined) { const g = groups[seen[key]]; g.E = radd(g.E, E); } else { seen[key] = groups.length; groups.push({ base, E }); }
+        });
+        rest.length = 0;
+        groups.forEach(g => { if (g.f) rest.push(g.f); else if (g.E.n !== 0) rest.push(pow(g.base, g.E)); });
+        const divs = rest.filter(f => f.t === 'div');
+        if (divs.length === 1) { const d = divs[0], others = rest.filter(f => f !== d); return div(mul(Nn(c), ...others, d.n), d.d); }
+        const idx = rest.map((f, i) => [f, i]).sort((p, q) => W(p[0]) - W(q[0]) || p[1] - q[1]).map(p => p[0]);
+        if (!idx.length) return Nn(c);
+        const a = (req(c, FR(1)) ? [] : [Nn(c)]).concat(idx);
+        return a.length === 1 ? a[0] : { t: 'mul', a };
+    }
+    const neg = e => mul(Nn(-1), e);
+    function div(n, d) {
+        if (isN(d)) return mul(Nn(rrec(d.v)), n);
+        if (isN(n) && n.v.n === 0) return Nn(0);
+        const cn = coefOf(n), cd = coefOf(d);
+        if (!(req(cn, FR(1)) && req(cd, FR(1)))) { const r = FR(cn.n * cd.d, cn.d * cd.n); n = withCoef(n, FR(r.n)); d = withCoef(d, FR(r.d)); }
+        return { t: 'div', n, d };
+    }
+    const rawDiv = (n, d) => ({ t: 'div', n, d });
+    const mulRaw = (...a) => ({ t: 'mul', a });
+    function pow(b, e) {
+        const E = typeof e === 'number' ? FR(e) : e;
+        if (E.n === 0) return Nn(1);
+        if (req(E, FR(1))) return b;
+        if (isN(b) && E.d === 1) { let v = FR(1); for (let i = 0; i < Math.abs(E.n); i++) v = rmulf(v, b.v); return Nn(E.n > 0 ? v : rrec(v)); }
+        if (b.t === 'pow') return pow(b.b, FR(b.e.n * E.n, b.e.d * E.d));
+        return { t: 'pow', b, e: E };
+    }
+    const sqrt = e => ({ t: 'sqrt', e });
+    const polyN = co => add(...co.map((c, i) => mul(Nn(c), pow(XV(), co.length - 1 - i))));
+
+    // ---------- differentiation (M = optional "typical student mistake") ----------
+    function tryHalf(u) {
+        if (isN(u)) return (u.v.d === 1 && u.v.n % 2 === 0) ? Nn(u.v.n / 2) : null;
+        if (u.t === 'mul' && isN(u.a[0])) { const c = u.a[0].v; if (c.d === 1 && c.n % 2 === 0) return withCoef(u, FR(c.n / 2)); return null; }
+        if (u.t === 'add') { const ts = u.a.map(tryHalf); return ts.some(t => t === null) ? null : add(...ts); }
+        return null;
+    }
+    function D(e, M) {
+        switch (e.t) {
+            case 'n': return M === 'constKeep' ? e : Nn(0);
+            case 'sym': return Nn(0);
+            case 'x': return Nn(1);
+            case 'fn': return { t: 'fnd' };
+            case 'add': { const ds = e.a.map(t => D(t, M)); if (M === 'signFlip' && ds.length > 1) ds[ds.length - 1] = neg(ds[ds.length - 1]); return add(...ds); }
+            case 'mul': {
+                const cs = e.a.filter(f => isN(f) || f.t === 'sym'), nc = e.a.filter(f => !(isN(f) || f.t === 'sym'));
+                if (!nc.length) return Nn(0);
+                let core;
+                if (nc.length === 1) core = D(nc[0], M);
+                else if (M === 'prod') core = mul(...nc.map(f => D(f, M)));
+                else core = add(...nc.map((f, i) => mul(...nc.map((g, j) => i === j ? D(g, M) : g))));
+                return mul(...cs, core);
+            }
+            case 'div': {
+                const u = e.n, v = e.d;
+                if (isN(v)) return mul(Nn(rrec(v.v)), D(u, M));
+                if (M === 'quotWrong') return div(D(u, M), D(v, M));
+                let num;
+                if (M === 'quotSign') num = add(mul(D(u, M), v), mul(u, D(v, M)));
+                else if (M === 'quotSwap') num = add(mul(u, D(v, M)), neg(mul(D(u, M), v)));
+                else num = add(mul(D(u, M), v), neg(mul(u, D(v, M))));
+                return div(num, pow(v, 2));
+            }
+            case 'pow': {
+                const b = e.b, n = e.e, bp = D(b, null);
+                const outer = M === 'expKeep' ? mul(Nn(n), pow(b, n)) : M === 'expInc' ? mul(Nn(n), pow(b, FR(n.n + n.d, n.d))) : mul(Nn(n), pow(b, FR(n.n - n.d, n.d)));
+                return M === 'noChain' ? outer : mul(outer, bp);
+            }
+            case 'sqrt': {
+                const u = e.e, up = D(u, null);
+                if (M === 'sqrtNoChain') return div(Nn(1), mul(Nn(2), sqrt(u)));
+                if (M === 'sqrtNo2') return div(up, sqrt(u));
+                if (M === 'sqrtDrop') return div(up, mul(Nn(2), u));
+                const h = tryHalf(up);
+                return h ? div(h, sqrt(u)) : div(up, mul(Nn(2), sqrt(u)));
+            }
+        }
+        throw new Error('D ' + e.t);
+    }
+    const MISTAKES = ['noChain', 'prod', 'quotSign', 'quotSwap', 'quotWrong', 'expKeep', 'expInc', 'sqrtNoChain', 'sqrtNo2', 'sqrtDrop', 'constKeep', 'signFlip'];
+
+    // ---------- printing ----------
+    const fmtFR = v => v.d === 1 ? String(v.n) : (v.n < 0 ? '-' : '') + tx('@frac{') + Math.abs(v.n) + '}{' + v.d + '}';
+    const isNegLead = e => (isN(e) && e.v.n < 0) || (e.t === 'mul' && isN(e.a[0]) && e.a[0].v.n < 0);
+    const wrap = s => /\\frac/.test(s) ? tx('@left(') + s + tx('@right)') : '(' + s + ')';
+    function posX(E) {   // x^E for E > 0, as text
+        const v = VARNAME;
+        const ex = n => n >= 0 && n < 10 ? '^' + n : '^{' + n + '}';
+        if (E.d === 1) return E.n === 1 ? v : v + ex(E.n);
+        if (E.d === 2 && E.n % 2 === 1) { const k = (E.n - 1) / 2; return k === 0 ? tx('@sqrt{') + v + '}' : (k === 1 ? v : v + ex(k)) + tx('@sqrt{') + v + '}'; }
+        return v + '^{' + fmtFR(E) + '}';
+    }
+    function tex(e) {
+        switch (e.t) {
+            case 'n': return fmtFR(e.v);
+            case 'x': return VARNAME;
+            case 'sym': return e.s;
+            case 'fn': return FNNAME + '(' + VARNAME + ')';
+            case 'fnd': return FNNAME + "'(" + VARNAME + ')';
+            case 'sqrt': return tx('@sqrt{') + tex(e.e) + '}';
+            case 'add': { let out = ''; e.a.forEach((t, i) => { const s = tex(t); const ng = s[0] === '-'; out += i === 0 ? s : (ng ? ' - ' + s.slice(1) : ' + ' + s); }); return out; }
+            case 'div': { let n = tex(e.n), sg = ''; if (isNegLead(e.n) && n[0] === '-') { sg = '-'; n = n.slice(1); if (e.n.t === 'mul' && e.n.a.length === 2 && req(e.n.a[0].v, FR(-1)) && e.n.a[1].t === 'add') n = tex(e.n.a[1]); } return sg + tx('@frac{') + n + '}{' + tex(e.d) + '}'; }
+            case 'pow': {
+                if (e.b.t === 'x') return e.e.n > 0 ? posX(e.e) : tx('@frac{1}{') + posX(FR(-e.e.n, e.e.d)) + '}';
+                const atom = e.b.t === 'sym' || (isN(e.b) && e.b.v.d === 1 && e.b.v.n > 0);
+                const bs = atom ? tex(e.b) : wrap(tex(e.b));
+                return bs + (e.e.d === 1 && e.e.n >= 0 && e.e.n < 10 ? '^' + e.e.n : '^{' + fmtFR(e.e) + '}');
+            }
+            case 'mul': {
+                let c = FR(1); const fs = e.a.slice(); if (isN(fs[0])) c = fs.shift().v;
+                const num = [], den = [];
+                fs.forEach(f => { if (isXPow(f) && f.e.n < 0) den.push(posX(FR(-f.e.n, f.e.d))); else num.push(f); });
+                const sg = c.n < 0 ? '-' : '', an = Math.abs(c.n);
+                const bare = den.length > 0 && an === 1 && num.length === 1;
+                const numStr = num.map(f => (f.t === 'add' && !bare) ? wrap(tex(f)) : tex(f)).join('');
+                if (!den.length) { const cs = (an === 1 && c.d === 1) ? '' : (c.d === 1 ? String(an) : tx('@frac{') + an + '}{' + c.d + '}'); return sg + cs + (numStr || (cs ? '' : '1')); }
+                const nu = (an === 1 ? '' : String(an)) + numStr, de = (c.d === 1 ? '' : String(c.d)) + den.join('');
+                return sg + tx('@frac{') + (nu || '1') + '}{' + de + '}';
+            }
+        }
+        throw new Error('tex ' + e.t);
+    }
+
+    // ---------- evaluation ----------
+    function evalNum(e, x, sv, ctx) {
+        switch (e.t) {
+            case 'n': return e.v.n / e.v.d; case 'x': return x; case 'sym': return (sv && sv[e.s]) || 1.7;
+            case 'fn': return ctx.fv; case 'fnd': return ctx.fd;
+            case 'add': return e.a.reduce((s, t) => s + evalNum(t, x, sv, ctx), 0);
+            case 'mul': return e.a.reduce((s, t) => s * evalNum(t, x, sv, ctx), 1);
+            case 'div': return evalNum(e.n, x, sv, ctx) / evalNum(e.d, x, sv, ctx);
+            case 'pow': return Math.pow(evalNum(e.b, x, sv, ctx), e.e.n / e.e.d);
+            case 'sqrt': return Math.sqrt(evalNum(e.e, x, sv, ctx));
+        }
+    }
+    const isSqInt = n => n >= 0 && Number.isInteger(Math.round(Math.sqrt(n))) && Math.round(Math.sqrt(n)) ** 2 === n;
+    function rsqrt(a) { if (a.n < 0 || !isSqInt(a.n) || !isSqInt(a.d)) return null; return FR(Math.round(Math.sqrt(a.n)), Math.round(Math.sqrt(a.d))); }
+    function rpowInt(a, k) { if (k < 0) { if (a.n === 0) return null; a = rrec(a); k = -k; } let v = FR(1); for (let i = 0; i < k; i++) v = rmulf(v, a); return v; }
+    function evalExact(e, a, ctx) {
+        switch (e.t) {
+            case 'n': return e.v; case 'x': return a; case 'sym': return null;
+            case 'fn': return ctx ? FR(ctx.fv) : null; case 'fnd': return ctx ? FR(ctx.fd) : null;
+            case 'add': { let s = FR(0); for (const t of e.a) { const v = evalExact(t, a, ctx); if (!v) return null; s = radd(s, v); } return s; }
+            case 'mul': { let s = FR(1); for (const t of e.a) { const v = evalExact(t, a, ctx); if (!v) return null; s = rmulf(s, v); } return s; }
+            case 'div': { const n = evalExact(e.n, a, ctx), d = evalExact(e.d, a, ctx); return (n && d && d.n !== 0) ? rmulf(n, rrec(d)) : null; }
+            case 'pow': { const b = evalExact(e.b, a, ctx); if (!b) return null; const E = e.e; if (E.d === 1) return rpowInt(b, E.n); if (E.d === 2) { const s = rsqrt(b); return s ? rpowInt(s, E.n) : null; } return null; }
+            case 'sqrt': { const u = evalExact(e.e, a, ctx); return u ? rsqrt(u) : null; }
+        }
+        return null;
+    }
+    // mistaken derivatives that really differ from the correct one
+    function wrongDerivs(f) {
+        const good = tex(D(f)), out = [];
+        MISTAKES.forEach(m => {
+            const d = D(f, m), s = tex(d);
+            if (s === good || out.some(o => o.tex === s)) return;
+            let differs = false; for (const x of [0.37, 1.3, 2.1, -0.8, 3.7]) { const p = evalNum(d, x, null, null), q = evalNum(D(f), x, null, null); if (isFinite(p) && isFinite(q) && Math.abs(p - q) > 1e-6) differs = true; }
+            if (differs) out.push({ m, d, tex: s });
+        });
+        return out;
+    }
+    const lineFR = (m, p) => {
+        let s = 'y=';
+        if (m.n === 0) return s + rtex(p);
+        s += req(m, FR(1)) ? 'x' : req(m, FR(-1)) ? '-x' : rtex(m) + 'x';
+        if (p.n !== 0) s += (p.n < 0 ? ' - ' : ' + ') + rtex(FR(Math.abs(p.n), p.d));
+        return s;
+    };
+
+    // ==========================================================
+    // FUNCTION FAMILIES
+    // ==========================================================
+    const X = XV, SQ2 = FR(1, 2);
+    const lin = (a, b) => polyN([a, b]);
+    function pickPoint(f, lo = -4, hi = 5, maxMag = 1500) {
+        const pts = []; for (let a = lo; a <= hi; a++) { const d = evalExact(D(f), FR(a)), v = evalExact(f, FR(a)); if (d && v && Math.abs(d.n) <= maxMag && d.d <= maxMag && Math.abs(v.n) <= maxMag * 4) pts.push(a); }
+        if (!pts.length) return null; const near = pts.filter(a => Math.abs(a) <= 3); return pick(near.length ? near : pts);
+    }
+    function famSum() {
+        const used = new Set(), terms = [];
+        for (let i = 0, n = ri(1, 2); i < n; i++) { let k; do { k = ri(1, 4); } while (used.has(k)); used.add(k); terms.push([k, (() => { const c = nz(-3, 4); return c === 1 ? pow(X(), k) : mulRaw(Nn(c), pow(X(), k)); })()]); }
+        terms.sort((p, q) => q[0] - p[0]);
+        const fs = terms.map(t => t[1]);
+        if (Math.random() < 0.55) { const c = pick([1, 2, 3, -2]); fs.push(c === 1 ? pow(X(), SQ2) : mulRaw(Nn(c), pow(X(), SQ2))); }
+        const r = Math.random();
+        if (r < 0.5) fs.push(mulRaw(Nn(nz(-4, 6)), pow(X(), -ri(1, 3)))); else if (r < 0.75) fs.push(mulRaw(Nn(nz(-3, 4)), pow(X(), FR(-1, 2))));
+        if (Math.random() < 0.5) fs.push(Nn(nz(-5, 6)));
+        return fs.length < 2 ? famSum() : addRaw(...fs);
+    }
+    function famLinPow() {
+        const a = pick([1, 2, 3, -1, -2]), b = nz(-5, 5), n = pick([-3, -2, 2, 3, 4, 5]), c = pick([1, 1, 1, 2, -1, 3]);
+        return c === 1 ? pow(lin(a, b), n) : mulRaw(Nn(c), pow(lin(a, b), n));
+    }
+    function famQuadPow() {
+        const a2 = pick([1, 1, 2]), b = ri(-4, 4), c = Math.floor(b * b / (4 * a2)) + ri(1, 4), n = pick([-3, -2, -1, 3, 4]), k = pick([1, 1, 2, -1]);
+        return k === 1 ? pow(polyN([a2, b, c]), n) : mulRaw(Nn(k), pow(polyN([a2, b, c]), n));
+    }
+    function famProd() {
+        const t = pick(['A', 'A', 'B', 'C', 'D']);
+        if (t === 'A') { const p = nz(-4, 4), q = pick([1, 2, 3, -1]), r = nz(-4, 4); return mulRaw(pow(lin(1, -p), pick([1, 2, 3])), pow(lin(q, r), pick([1, 2, 3]))); }
+        if (t === 'B') { const c = pick([1, 2, 3, 4]), b = pick([1, 2]); return mulRaw(pow(X(), pick([2, 3, 5])), pow(addRaw(Nn(c), mulRaw(Nn(-b), pow(X(), 2))), pick([2, 3, 4]))); }
+        if (t === 'C') return mulRaw(polyN([1, 0, ri(1, 4)]), polyN([1, 0, nz(-3, 3), 0]));
+        return mulRaw(pow(X(), pick([1, 2, 3])), pow(lin(pick([2, 3, -2]), nz(-4, 4)), pick([2, 3])));
+    }
+    function famProdSqrt() {
+        const t = pick(['A', 'B', 'C']);
+        if (t === 'A') return mulRaw(polyN([1, nz(-6, 6), 0]), pow(X(), SQ2));
+        if (t === 'B') return addRaw(mulRaw(lin(1, nz(-7, 7)), sqrt(addRaw(Nn(ri(2, 6)), mulRaw(Nn(-pick([1, 2])), X())))), pow(X(), 2));
+        return mulRaw(X(), sqrt(polyN([1, 0, ri(1, 5)])));
+    }
+    function famQuot() {
+        const t = pick(['A', 'B', 'C', 'D']);
+        if (t === 'A') return rawDiv(polyN([1, 0, nz(-3, 4)]), polyN([1, 0, 0, ri(1, 4)]));
+        if (t === 'B') return rawDiv(pow(lin(1, nz(-3, 3)), 2), polyN([1, 0, ri(1, 4)]));
+        if (t === 'C') { const c = ri(-3, 3), d = Math.floor(c * c / 4) + ri(1, 3); return rawDiv(lin(nz(-3, 4), ri(-4, 4)), polyN([1, c, d])); }
+        const c = ri(-3, 3), d = Math.floor(c * c / 4) + ri(1, 3), k = pick([1, 2]); return rawDiv(polyN([k, -k]), polyN([1, c, d]));
+    }
+    function famSqrt() {
+        const t = pick(['A', 'A', 'B']);
+        if (t === 'A') { const a = pick([1, 2, 3, 4]), b = ri(-4, 4), c = Math.floor(b * b / (4 * a)) + ri(1, 4); return sqrt(polyN([a, b, c])); }
+        return sqrt(polyN([pick([1, 2, 3, 4]), ri(1, 7)]));
+    }
+    function famNegPow() {
+        const t = pick(['A', 'B', 'C']);
+        if (t === 'A') { const a2 = pick([1, 2]), b = ri(-4, 4), c = Math.floor(b * b / (4 * a2)) + ri(1, 4); return pow(polyN([a2, b, c]), -pick([1, 2, 3])); }
+        if (t === 'B') return mulRaw(Nn(pick([2, 3, -1, 4, 5])), pow(lin(pick([1, 2, 3, -1]), nz(-4, 4)), -pick([1, 2, 3])));
+        return mulRaw(pow(X(), pick([2, 3])), pow(lin(pick([2, 3, -1]), nz(1, 4)), -pick([2, 3])));
+    }
+    function famPoly3() { return polyN([pick([1, 2, 4, -1, -2]), ri(-4, 5), ri(-6, 6), ri(-6, 8)]); }
+    function famRat1() { return rawDiv(lin(1, ri(-3, 3)), polyN([1, 0, pick([1, 2, 3, 4, 5])])); }
+    const genF = (fam, minWrong = 3) => { for (let i = 0; i < 400; i++) { const f = fam(); if (wrongDerivs(f).length >= minWrong) return f; } throw new Error('fam'); };
+
+    // ---------- problem builders ----------
+    const FPRE = 'Calculate the derivative of the function $f$ defined by:';
+    const mcqDeriv = f => ({ pre: FPRE, eq: tx('f(x)=') + tex(f), post: Q("Then $f'(x)=$"), res: { ans: tex(D(f)), fakes: wrongDerivs(f).map(w => w.tex) } });
+    function valFakes(f, a, good) {
+        const out = [];
+        wrongDerivs(f).forEach(w => { const v = evalExact(w.d, FR(a)); if (v && !req(v, good)) out.push(rtex(v)); });
+        const v0 = evalExact(f, FR(a)); if (v0) out.push(rtex(v0));
+        out.push(rtex(FR(-good.n, good.d)), rtex(radd(good, FR(1))), rtex(radd(good, FR(-1))), rtex(rmulf(good, FR(2))));
+        return out;
+    }
+    function mcqVal(f) {
+        const a = pickPoint(f); if (a === null) return null; const good = evalExact(D(f), FR(a));
+        return { pre: FPRE, eq: tx('f(x)=') + tex(f), post: Q("Then $f'(" + a + ")=$"), res: { ans: rtex(good), fakes: valFakes(f, a, good) } };
+    }
+    const retry = fn => { for (let i = 0; i < 500; i++) { const r = fn(); if (r) return r; } throw new Error('retry'); };
+
+    // physics-style rates of change
+    function physics() {
+        const tp = pick([1, 2, 3, 4, 5, 6, 7]); let v, lhs, f, extra;
+        const pi = tx('@pi');
+        if (tp === 1) { v = 'r'; lhs = 'S'; f = mulRaw(SYM(pi), pow(X(), 2)); extra = [tx('@pi r'), tx('2@pi r^2'), tx('2@pi'), tx('@pi r^2')]; }
+        else if (tp === 2) { v = 'R'; lhs = 'V'; f = rawDiv(mulRaw(Nn(4), SYM(pi), pow(X(), 3)), Nn(3)); extra = [tx('@frac{4@pi R^2}{3}'), tx('4@pi R^3'), tx('12@pi R^2'), tx('@frac{4@pi R^4}{3}')]; }
+        else if (tp === 3) { const b = nz(-4, 6), c = ri(5, 20); v = 't'; lhs = 'x'; f = addRaw(mulRaw(Nn(FR(-1, 2)), SYM('g'), pow(X(), 2)), mulRaw(Nn(b), X()), Nn(c)); extra = [tx('-@frac{1}{2}gt+' + b).replace('+-', '-'), 'gt+' + b, '-gt', tx('-@frac{1}{2}gt^2+') + b]; }
+        else if (tp === 4) { v = 'V'; lhs = 'P'; f = mulRaw(SYM('m'), pow(X(), -1)); extra = [tx('@frac{m}{V^2}'), tx('-@frac{m}{V}'), tx('@frac{1}{V}'), tx('-@frac{1}{V^2}')]; }
+        else if (tp === 5) { v = 'v'; lhs = 'K'; f = mulRaw(Nn(FR(1, 2)), SYM('m'), pow(X(), 2)); extra = [tx('@frac{1}{2}mv'), 'mv^2', tx('@frac{1}{2}m'), '2mv']; }
+        else if (tp === 6) { v = 't'; lhs = 'h'; f = addRaw(mulRaw(SYM('v_0'), X()), mulRaw(Nn(FR(-1, 2)), SYM('g'), pow(X(), 2))); extra = [tx('v_0+gt'), '-gt', tx('v_0-@frac{1}{2}gt'), tx('v_0t-gt')]; }
+        else { v = 'r'; lhs = 'I'; f = mulRaw(SYM('k'), pow(X(), -2)); extra = [tx('-@frac{k}{r^3}'), tx('@frac{2k}{r^3}'), tx('-@frac{2k}{r}'), tx('@frac{k}{r^3}')]; }
+        VARNAME = v;
+        try {
+            const given = lhs + '=' + tex(f), ans = tex(D(f)), fakes = wrongDerivs(f).map(w => w.tex).concat(extra);
+            return { pre: 'Given: $' + given + '$' + (tp === 3 || tp === 6 ? ' (where $g$ is a constant)' : tp === 4 ? ' (where $m$ is a constant)' : '') + '.', post: Q('Calculate $@frac{d' + lhs + '}{d' + v + '}$.'), res: { ans, fakes } };
+        } finally { VARNAME = 'x'; }
+    }
+
+    // ---------- helpers for tangents / given values ----------
+    function tangentOf(f, a) {
+        const m = evalExact(D(f), FR(a)), y0 = evalExact(f, FR(a)); if (!m || !y0) return null;
+        return { m, y0, p: radd(y0, FR(-a * m.n, m.d)) };
+    }
+    function lineFakes(m, y0, p) {
+        const nm = FR(-m.n, m.d), np = FR(-p.n, p.d);
+        return [lineFR(nm, p), lineFR(m, y0), lineFR(m, np), lineFR(radd(m, FR(1)), p), lineFR(nm, np), lineFR(m, radd(p, FR(1))), lineFR(radd(m, FR(-1)), p)];
+    }
+    function cubicWithRoots(m) {
+        let s1, s2; do { s1 = ri(-3, 3); s2 = ri(-3, 3); } while (s1 === s2 || (s1 + s2) % 2 !== 0);
+        const b = -3 * (s1 + s2) / 2, c = m + 3 * s1 * s2, d = ri(-6, 6);
+        return { s1, s2, f: polyN([1, b, c, d]) };
+    }
+    const GVALS = (a, p, q, fn) => 'Let $' + fn + '$ be a differentiable function such that $' + fn + '(' + a + ')=' + p + '$ and $' + fn + "'(" + a + ')=' + q + '$.';
+
+    // ---------- extra families / helpers ----------
+    const famMono = () => { const c = pick([1, 2, 3, -1, -2, 4, 5]), n = pick([2, 3, 4, 5, -1, -2, -3, SQ2, FR(-1, 2), FR(3, 2)]), t = c === 1 ? pow(X(), n) : mulRaw(Nn(c), pow(X(), n)); return Math.random() < 0.5 ? t : addRaw(t, Nn(nz(-5, 6))); };
+    const famSqrtLin = () => { const a = pick([1, 2, 3, 4, -1, -2]), b = nz(-5, 6), c = pick([1, 1, 2, 3, -1]); return c === 1 ? sqrt(lin(a, b)) : mulRaw(Nn(c), sqrt(lin(a, b))); };
+    function homog() { let a, b, c, d; do { a = nz(-3, 4); b = ri(-4, 4); c = pick([1, 2, 3]); d = nz(-4, 4); } while (a * d - b * c === 0); return { a, b, c, d, det: a * d - b * c, f: rawDiv(lin(a, b), lin(c, d)), den: tex(lin(c, d)) }; }
+    const hd = (n, den, sq = true) => (n < 0 ? '-' : '') + tx('@frac{' + Math.abs(n) + '}{' + (sq ? '(' + den + ')^2' : den) + '}');
+    const xm = a => a > 0 ? 'x-' + a : a < 0 ? 'x+' + (-a) : 'x';
+
+    // ==========================================================
+    // QUESTION GENERATORS  (simple + medium only)
+    // ==========================================================
+    const GENERATORS = [
+        // ===================== EASY =====================
+        { t: 'easy', c: "f'(x): SUM OF POWERS, ROOTS AND INVERSES", m: () => mcqDeriv(genF(famSum)) },
+        { t: 'easy', c: "f'(a): SUM OF POWERS, ROOTS AND INVERSES", m: () => retry(() => mcqVal(genF(famSum))) },
+        { t: 'easy', c: "f'(x) (TRUE / FALSE)", m: () => {
+            const f = genF(pick([famSum, famLinPow, famSum])), good = Math.random() < 0.5, ws = wrongDerivs(f), e = good ? tex(D(f)) : pick(ws).tex;
+            return { tf: true, truth: good ? 'TRUE' : 'FALSE', pre: 'Let $f$ be the function defined by:', eq: tx('f(x)=') + tex(f), post: TFQ("$f'(x)=" + e + '$.') };
+        } },
+        { t: 'easy', c: "f'(x): POWER OF A LINEAR FUNCTION", m: () => mcqDeriv(genF(famLinPow)) },
+        { t: 'easy', c: "f'(a): POWER OF A POLYNOMIAL", m: () => retry(() => mcqVal(genF(pick([famLinPow, famQuadPow])))) },
+        { t: 'easy', c: 'RATES OF CHANGE (dS/dr, dV/dR, ...)', m: () => physics() },
+        { t: 'easy', c: "f'(a) (TRUE / FALSE)", m: () => retry(() => {
+            const f = genF(pick([famLinPow, famQuadPow, famSum])), a = pickPoint(f); if (a === null) return null;
+            const good = evalExact(D(f), FR(a)), isGood = Math.random() < 0.5, fk = valFakes(f, a, good).filter(t => t !== rtex(good)); if (!fk.length) return null;
+            return { tf: true, truth: isGood ? 'TRUE' : 'FALSE', pre: 'Let $f$ be the function defined by:', eq: tx('f(x)=') + tex(f), post: TFQ("$f'(" + a + ')=' + (isGood ? rtex(good) : pick(fk)) + '$.') };
+        }) },
+        { t: 'easy', c: "f'(x): PRODUCT OF TWO FACTORS", m: () => mcqDeriv(genF(famProd)) },
+
+        // ===================== MEDIUM =====================
+        { t: 'medium', c: "f'(x): QUOTIENT", m: () => mcqDeriv(genF(famQuot)) },
+        { t: 'medium', c: "f'(x): PRODUCT WITH A SQUARE ROOT", m: () => mcqDeriv(genF(famProdSqrt)) },
+        { t: 'medium', c: "f'(x): SQUARE ROOT OF A POLYNOMIAL", m: () => mcqDeriv(genF(famSqrt)) },
+        { t: 'medium', c: "f'(x): NEGATIVE EXPONENTS", m: () => mcqDeriv(genF(famNegPow)) },
+        { t: 'medium', c: 'EQUATION OF A TANGENT', m: () => retry(() => {
+            const f = pick([famPoly3, famRat1, famLinPow, famQuadPow])(), a = ri(-2, 2), t = tangentOf(f, a); if (!t) return null;
+            return { pre: 'Let $f$ be the function defined by:', eq: tx('f(x)=') + tex(f), post: Q('An equation of the tangent to the curve of $f$ at the point of abscissa $' + a + '$ is:'), res: { ans: lineFR(t.m, t.p), fakes: lineFakes(t.m, t.y0, t.p) } };
+        }) },
+        { t: 'medium', c: "g'(a) FROM GIVEN VALUES OF f AND f'", m: () => retry(() => {
+            const fn = pick(['f', 'h']), a = ri(1, 3), p = ri(-5, 6), q = nz(-4, 5), form = pick(['sq', 'uf', 'fu', 'u2f']);
+            let g; if (form === 'sq') g = pow(FN(), 2); else if (form === 'uf') g = mulRaw(polyN([pick([1, 3, 2]), 0, ri(1, 5)]), FN());
+            else if (form === 'fu') g = rawDiv(FN(), polyN([1, 0, pick([1, 2, 3])])); else g = mulRaw(pow(lin(pick([2, 3]), -nz(1, 6)), 2), FN());
+            const ctx = { fv: p, fd: q }, good = evalExact(D(g), FR(a), ctx); if (!good) return null;
+            const fk = []; ['prod', 'quotSign', 'quotSwap', 'quotWrong', 'expKeep', 'expInc', 'noChain', 'constKeep'].forEach(m => { const v = evalExact(D(g, m), FR(a), ctx); if (v && !req(v, good)) fk.push(rtex(v)); });
+            fk.push(rtex(FR(-good.n, good.d)), rtex(radd(good, FR(1))), rtex(rmulf(good, FR(2))));
+            FNNAME = fn; const gs = tex(g); FNNAME = 'f';
+            return { pre: GVALS(a, p, q, fn) + ' Let $g$ be the function defined by $g(x)=' + gs.replace(/f\(/g, fn + '(') + '$.', post: Q("Then $g'(" + a + ')=$'), res: { ans: rtex(good), fakes: fk } };
+        }) },
+        { t: 'medium', c: 'POINTS WITH A GIVEN TANGENT DIRECTION', m: () => {
+            const v = pick(['h', 'p', 'p', 'perp']);
+            let m, txt;
+            if (v === 'h') { m = 0; txt = 'The tangent to $(C)$ is horizontal (parallel to the $x$-axis) at the points of abscissas:'; }
+            else if (v === 'p') { m = nz(-6, 6); txt = 'The tangent to $(C)$ is parallel to the line of equation $' + lineFR(FR(m), FR(ri(-5, 5))) + '$ at the points of abscissas:'; }
+            else { const t = pick([2, 3, 4, 9]); m = -t; txt = 'The tangent to $(C)$ is perpendicular to the line of equation $' + T([[1, 'x'], [-t, 'y'], [nz(-4, 4), '']]) + '=0$ at the points of abscissas:'; }
+            const { s1, s2, f } = cubicWithRoots(m);
+            return { pre: 'Let $f$ be the function defined by $f(x)=' + tex(f) + '$ and let $(C)$ be its curve.', post: Q(txt),
+                res: { ans: braceSet([s1, s2]), fakes: [braceSet([-s1, -s2]), braceSet([s1 + 1, s2 + 1]), braceSet([s1]), braceSet([s1, s2 + 2]), braceSet([s1 - 1, s2 - 1]), braceSet([s2])] } };
+        } },
+        { t: 'medium', c: 'TANGENT STATEMENT (TRUE / FALSE)', m: () => retry(() => {
+            const kind = pick(['line', 'par', 'hor']);
+            if (kind === 'hor') {
+                const { s1, s2, f } = cubicWithRoots(0), good = Math.random() < 0.5, r = good ? pick([s1, s2]) : pick([s1 + 1, s2 - 1, -s1].filter(x => x !== s1 && x !== s2));
+                return { tf: true, truth: good ? 'TRUE' : 'FALSE', pre: 'Let $f$ be the function defined by $f(x)=' + tex(f) + '$ and let $(C)$ be its curve.', post: TFQ('The tangent to $(C)$ at the point of abscissa $' + r + '$ is horizontal.') };
+            }
+            const f = pick([famPoly3, famRat1, famQuadPow])(), a = ri(-2, 2), t = tangentOf(f, a); if (!t) return null;
+            const good = Math.random() < 0.5;
+            if (kind === 'line') { const fk = lineFakes(t.m, t.y0, t.p).filter(s => s !== lineFR(t.m, t.p)); const L = good ? lineFR(t.m, t.p) : pick(fk);
+                return { tf: true, truth: good ? 'TRUE' : 'FALSE', pre: 'Let $f$ be the function defined by $f(x)=' + tex(f) + '$ and let $(C)$ be its curve.', post: TFQ('An equation of the tangent to $(C)$ at the point of abscissa $' + a + '$ is $' + L + '$.') }; }
+            const m2 = good ? t.m : radd(t.m, FR(pick([-2, -1, 1, 2]))), k = ri(-4, 4);
+            return { tf: true, truth: good ? 'TRUE' : 'FALSE', pre: 'Let $f$ be the function defined by $f(x)=' + tex(f) + '$ and let $(C)$ be its curve.', post: TFQ('The tangent to $(C)$ at the point of abscissa $' + a + '$ is parallel to the line of equation $' + lineFR(m2, FR(k)) + '$.') };
+        }) },
+
+        // ===================== MORE EASY =====================
+        { t: 'easy', c: "f'(x): POLYNOMIAL", m: () => mcqDeriv(genF(famPoly3)) },
+        { t: 'easy', c: "f'(a): POLYNOMIAL", m: () => retry(() => mcqVal(genF(famPoly3))) },
+        { t: 'easy', c: "f'(x): ONE POWER, ROOT OR INVERSE", m: () => mcqDeriv(genF(famMono, 2)) },
+        { t: 'easy', c: 'SLOPE OF A TANGENT', m: () => retry(() => {
+            const f = genF(pick([famPoly3, famLinPow, famSum])), a = pickPoint(f); if (a === null) return null;
+            const good = evalExact(D(f), FR(a));
+            return { pre: 'Let $f$ be the function defined by:', eq: tx('f(x)=') + tex(f),
+                post: Q('The slope of the tangent to the curve of $f$ at the point of abscissa $' + a + '$ is:'), res: { ans: rtex(good), fakes: valFakes(f, a, good) } };
+        }) },
+        { t: 'easy', c: 'DEFINITION OF THE DERIVATIVE (LIMIT FORM)', m: () => {
+            const a = ri(-3, 4), p = ri(-5, 6), q = nz(-6, 7), hform = Math.random() < 0.5;
+            const lim = hform ? '$@displaystyle @lim_{h @to 0} @dfrac{f(' + a + '+h)-f(' + a + ')}{h}=$'
+                : '$@displaystyle @lim_{x @to ' + a + '} @dfrac{f(x)-f(' + a + ')}{' + xm(a) + '}=$';
+            return { pre: GVALS(a, p, q, 'f'), post: Q(lim),
+                res: { ans: String(q), fakes: [String(p), String(-q), String(q + 1), String(q - 1), '0', String(p * q)] } };
+        } },
+        { t: 'easy', c: 'DEFINITION OF THE DERIVATIVE (TRUE / FALSE)', m: () => {
+            const s = pick([
+                ["If $f$ is differentiable at $a$, then $@displaystyle @lim_{h @to 0} @dfrac{f(a+h)-f(a)}{h}=f'(a)$.", true],
+                ["If $f$ is differentiable at $a$, then $@displaystyle @lim_{x @to a} @dfrac{f(x)-f(a)}{x-a}=f'(a)$.", true],
+                ["$f'(a)$ is the slope of the tangent to the curve of $f$ at the point of abscissa $a$.", true],
+                ["If $f$ is differentiable at $a$, then $f$ is continuous at $a$.", true],
+                ["If $f$ is continuous at $a$, then $f$ is differentiable at $a$.", false],
+                ["If $f$ is not continuous at $a$, then $f$ is not differentiable at $a$.", true],
+                ["If $@displaystyle @lim_{x @to a} @dfrac{f(x)-f(a)}{x-a}$ is a real number, then $f$ is differentiable at $a$.", true],
+                ["If $@displaystyle @lim_{h @to 0} @dfrac{f(a+h)-f(a)}{h}=+@infty$, then $f$ is differentiable at $a$.", false]
+            ]);
+            return { tf: true, truth: s[1] ? 'TRUE' : 'FALSE', pre: TFQ(s[0]), eq: '', post: '' };
+        } },
+        { t: 'easy', c: 'DERIVATIVE RULES (CONCEPTS, TRUE / FALSE)', m: () => {
+            const s = pick([
+                ['The derivative of a constant function is the zero function.', true],
+                ["If $f(x)=x^n$ where $n$ is a non-zero integer, then $f'(x)=nx^{n-1}$.", true],
+                ["$(f+g)'=f'+g'$.", true],
+                ["$(f g)'=f' g'$.", false],
+                ["$(f g)'=f' g+f g'$.", true],
+                ["$(k f)'=k f'$ for every real number $k$.", true],
+                ["$@left(@dfrac{f}{g}@right)'=@dfrac{f'}{g'}$.", false],
+                ["If $f(x)=@sqrt{x}$, then $f'(x)=@dfrac{1}{2@sqrt{x}}$ for every $x>0$.", true],
+                ["If $f(x)=@dfrac{1}{x}$, then $f'(x)=@dfrac{1}{x^2}$.", false],
+                ["If $f'(a)=0$, then the tangent to the curve of $f$ at the point of abscissa $a$ is horizontal.", true]
+            ]);
+            return { tf: true, truth: s[1] ? 'TRUE' : 'FALSE', pre: TFQ(s[0]), eq: '', post: '' };
+        } },
+        { t: 'easy', c: 'COMBINING DERIVATIVES FROM GIVEN VALUES', m: () => {
+            const a = ri(-3, 4), p = nz(-5, 6), q = nz(-5, 6), k = pick([2, 3, -1, -2, 4]), m = pick([1, -1, 2, 3, -2]);
+            const expr = (k === 1 ? '' : k === -1 ? '-' : k) + 'f' + (m < 0 ? ' - ' : ' + ') + (Math.abs(m) === 1 ? '' : Math.abs(m)) + 'g';
+            return { pre: Q('Let $f$ and $g$ be two differentiable functions such that $f\'(' + a + ')=' + p + '$ and $g\'(' + a + ')=' + q + '$.'),
+                post: Q('Then $(' + expr + ")'(" + a + ')=$'),
+                res: { ans: String(k * p + m * q), fakes: [String(k * p - m * q), String(p + q), String((k + m) * (p + q)), String(k * m * p * q), String(k * q + m * p), String(-(k * p + m * q))] } };
+        } },
+        { t: 'easy', c: 'HORIZONTAL TANGENT TO A PARABOLA', m: () => {
+            const p = ri(-4, 4), q = ri(-5, 5), a = pick([1, 2, -1, -2, 3]);
+            return { pre: 'Let $f$ be the function defined by:', eq: tx('f(x)=') + tex(polyN([a, -2 * a * p, a * p * p + q])),
+                post: Q('The tangent to the curve of $f$ is horizontal at the point of abscissa:'),
+                res: { ans: String(p), fakes: [String(-p), String(p + 1), String(p - 1), String(q), String(2 * p), String(-2 * a * p)] } };
+        } },
+
+        // ===================== MORE MEDIUM =====================
+        { t: 'medium', c: "f'(x): HOMOGRAPHIC FUNCTION", m: () => {
+            const H = homog(), det = H.det, a = H.a, b = H.b, c = H.c, d = H.d;
+            return { pre: FPRE, eq: tx('f(x)=') + tex(H.f), post: Q("Then $f'(x)=$"),
+                res: { ans: hd(det, H.den), fakes: [hd(-det, H.den), hd((a * d + b * c) || (det + 1), H.den), hd(det, H.den, false), hd(a * c, H.den), hd(2 * det, H.den), frac(a, c)] } };
+        } },
+        { t: 'medium', c: "f'(a): HOMOGRAPHIC FUNCTION", m: () => retry(() => {
+            const H = homog(), a0 = ri(-3, 3), den = H.c * a0 + H.d; if (den === 0 || Math.abs(den) > 6) return null;
+            const good = FR(H.det, den * den);
+            return { pre: FPRE, eq: tx('f(x)=') + tex(H.f), post: Q("Then $f'(" + a0 + ')=$'),
+                res: { ans: rtex(good), fakes: [rtex(FR(-H.det, den * den)), rtex(FR((H.a * H.d + H.b * H.c) || (H.det + 1), den * den)), rtex(FR(H.det, den)), rtex(FR(H.a, H.c)), rtex(FR(H.a * a0 + H.b, den)), rtex(FR(2 * H.det, den * den))] } };
+        }) },
+        { t: 'medium', c: "f'(x): ROOT OF A LINEAR FUNCTION", m: () => mcqDeriv(genF(famSqrtLin, 2)) },
+        { t: 'medium', c: 'ABSCISSA OF A TANGENT WITH A GIVEN SLOPE (PARABOLA)', m: () => {
+            const a = pick([1, 2, -1, -2, 3]), b = ri(-6, 6), c = ri(-5, 6), x0 = ri(-3, 3), m = 2 * a * x0 + b, k = ri(-5, 5);
+            return { pre: 'Let $f$ be the function defined by:', eq: tx('f(x)=') + tex(polyN([a, b, c])),
+                post: Q('The tangent to the curve of $f$ is parallel to the line of equation $' + lineFR(FR(m), FR(k)) + '$ at the point of abscissa:'),
+                res: { ans: String(x0), fakes: [String(-x0), String(x0 + 1), String(x0 - 1), String(m), String(2 * x0), String(x0 + 2)] } };
+        } },
+        { t: 'medium', c: 'EQUATION OF A TANGENT FROM GIVEN VALUES', m: () => {
+            const a = ri(-2, 3), p = ri(-5, 6), q = nz(-4, 5), m = FR(q), y0 = FR(p), pr = FR(p - q * a);
+            return { pre: GVALS(a, p, q, 'f'), post: Q('An equation of the tangent to the curve of $f$ at the point of abscissa $' + a + '$ is:'),
+                res: { ans: lineFR(m, pr), fakes: lineFakes(m, y0, pr) } };
+        } },
+        { t: 'medium', c: 'TANGENT PASSING THROUGH A POINT (TRUE / FALSE)', m: () => retry(() => {
+            const f = pick([famPoly3, famRat1, famLinPow, famQuadPow])(), a = ri(-2, 2), t = tangentOf(f, a); if (!t) return null;
+            const u = a + pick([-2, -1, 1, 2]), v = radd(rmulf(t.m, FR(u)), t.p); if (v.d !== 1 || Math.abs(v.n) > 60) return null;
+            const good = Math.random() < 0.5, V = good ? v.n : v.n + pick([-2, -1, 1, 2]);
+            return { tf: true, truth: good ? 'TRUE' : 'FALSE', pre: 'Let $f$ be the function defined by $f(x)=' + tex(f) + '$ and let $(C)$ be its curve.',
+                post: TFQ('The tangent to $(C)$ at the point of abscissa $' + a + '$ passes through the point $A(' + u + ',' + V + ')$.') };
+        }) },
+        { t: 'medium', c: "g'(a) WHEN g(x) = f(kx + c)", m: () => {
+            const k = pick([2, 3, -1, -2, 4]), c = nz(-3, 4), a = ri(-2, 3), al = k * a + c, q = nz(-5, 6);
+            return { pre: Q("Let $f$ be a differentiable function such that $f'(" + al + ')=' + q + '$. Let $g$ be the function defined by $g(x)=f(' + tex(lin(k, c)) + ')$.'),
+                post: Q("Then $g'(" + a + ')=$'),
+                res: { ans: String(k * q), fakes: [String(q), String(k + q), String(-k * q), String(q * al), frac(q, k), String(k * q + c)] } };
+        } },
+        { t: 'medium', c: 'LIMIT OF THE RATE OF CHANGE (f GIVEN)', m: () => retry(() => {
+            const f = genF(pick([famPoly3, famLinPow, famQuadPow, famSum])), a = pickPoint(f, -3, 4); if (a === null) return null;
+            const good = evalExact(D(f), FR(a)), hform = Math.random() < 0.5;
+            const lim = hform ? '$@displaystyle @lim_{h @to 0} @dfrac{f(' + a + '+h)-f(' + a + ')}{h}=$'
+                : '$@displaystyle @lim_{x @to ' + a + '} @dfrac{f(x)-f(' + a + ')}{' + xm(a) + '}=$';
+            return { pre: 'Let $f$ be the function defined by:', eq: tx('f(x)=') + tex(f), post: Q(lim), res: { ans: rtex(good), fakes: valFakes(f, a, good) } };
+        }) },
+        { t: 'medium', c: 'GIVEN VALUES: PRODUCT AND QUOTIENT', m: () => {
+            const a = ri(-2, 3), p = nz(-4, 5), q = nz(-4, 5), r = pick([2, 3, -2, 4, -3]), s = nz(-4, 5), quo = Math.random() < 0.5;
+            const pre = Q('Let $f$ and $g$ be two differentiable functions such that $f(' + a + ')=' + p + "$, $f'(" + a + ')=' + q + '$, $g(' + a + ')=' + r + "$ and $g'(" + a + ')=' + s + '$.');
+            if (!quo) return { pre, post: Q("Then $(fg)'(" + a + ')=$'),
+                res: { ans: rtex(FR(q * r + p * s)), fakes: [rtex(FR(q * s)), rtex(FR(q * r - p * s)), rtex(FR(p * r)), rtex(FR(q + s)), rtex(FR(p * q + r * s)), rtex(FR(-(q * r + p * s)))] } };
+            return { pre, post: Q("Then $@left(@dfrac{f}{g}@right)'(" + a + ')=$'),
+                res: { ans: rtex(FR(q * r - p * s, r * r)), fakes: [rtex(FR(q, s)), rtex(FR(q * r + p * s, r * r)), rtex(FR(p * s - q * r, r * r)), rtex(FR(q * r - p * s, r)), rtex(FR(q * r - p * s)), rtex(FR(q * s - p * r, r * r))] } };
+        } }
+    ];
+
+    function buildProblem(g) {
+        const o = g.m();
+        return {
+            categoryType: g.c, type: o.tf ? 'TF' : 'MCQ',
+            prompt: o.pre || '', svg: '', equation: o.eq || '', post: o.post || '',
+            pool: o.tf ? [] : buildChoices(o.res.ans, o.res.fakes),
+            val: null, solution: o.tf ? o.truth : o.res.ans
+        };
+    }
+
+    function generateEntireQuizSuite() {
+        generatedSuite = [];
+        ['easy', 'medium'].forEach(level => {
+            shuffleArray(GENERATORS.filter(g => g.t === level)).slice(0, APP_LIMITS.mix[level]).forEach(g => generatedSuite.push(buildProblem(g)));
+        });
+    }
+
+    // ========================================== -->
+    // INTERFACE VIEW SYNCHRONIZER                -->
+    // ========================================== -->
+
+
+    function parseNumber(s) {
+        s = String(s).trim().replace(/\u2212/g, '-').replace(',', '.');
+        const m = s.match(/^(-?\d+(?:\.\d+)?)\s*\/\s*(-?\d+(?:\.\d+)?)$/);
+        if (m) return parseFloat(m[1]) / parseFloat(m[2]);
+        return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? parseFloat(s) : NaN;
+    }
+    function isAnswerCorrect(problem, raw) {
+        if (raw === undefined || raw === null || raw === '') return false;
+        if (problem.type === 'NUM') return Math.abs(parseNumber(raw) - problem.val) < 1e-6;
+        return String(raw).trim().toUpperCase() === String(problem.solution).trim().toUpperCase();
+    }
+    const escapeHtml = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+    // KaTeX re-render with every delimiter (inline $...$ included)
+    const KATEX_OPTS = {
+        delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false },
+            { left: '\\(', right: '\\)', display: false },
+            { left: '\\[', right: '\\]', display: true }
+        ],
+        throwOnError: false
+    };
+    function renderMath(el) { window.renderMathInElement(el, KATEX_OPTS); }
+
+    function synchroniseQuestionIndex() {
+        const activeProblem = generatedSuite[traversalIndex];
+
+        document.getElementById('idx-current').innerText = traversalIndex + 1;
+        document.getElementById('idx-total').innerText = APP_LIMITS.totalItems;
+
+        const postBlock = activeProblem.post ? `<div style="font-size:1.1rem; font-weight:600; margin-top:6px;">${activeProblem.post}</div>` : "";
+        document.getElementById('math-prompt-container').innerHTML = `
+            <div style="font-size:1.05rem; line-height:1.5; color: var(--text-main);">
+                ${activeProblem.prompt}
+                ${activeProblem.equation ? '<div style="font-size:1.2rem; color: var(--primary); margin: 10px 0; text-align:center; overflow-x:auto;">$$' + activeProblem.equation + '$$</div>' : ''}
+                ${activeProblem.svg || ''}
+                ${postBlock}
+            </div>
+        `;
+
+        document.getElementById('box-mcq').classList.add('hidden');
+        document.getElementById('box-tf').classList.add('hidden');
+        document.getElementById('box-num').classList.add('hidden');
+
+        if (activeProblem.type === 'MCQ') {
+            const mcqContainer = document.getElementById('box-mcq');
+            mcqContainer.innerHTML = "";
+            mcqContainer.classList.remove('hidden');
+
+            activeProblem.pool.forEach(choice => {
+                const buttonElement = document.createElement('button');
+                buttonElement.className = `opt-btn p-3 text-center transition flex justify-center items-center ${storedResponses[traversalIndex] === choice ? 'active' : ''}`;
+                buttonElement.style.minHeight = "48px";
+                buttonElement.style.fontSize = "1.2rem";
+                buttonElement.innerHTML = BS + "(" + choice + BS + ")";      // choices are stored as LaTeX
+                buttonElement.onclick = () => {
+                    document.querySelectorAll('#box-mcq .opt-btn').forEach(el => el.classList.remove('active'));
+                    buttonElement.classList.add('active');
+                    recordInput(choice);
+                };
+                mcqContainer.appendChild(buttonElement);
+            });
+            if (window.katex && typeof window.renderMathInElement === 'function') {
+                renderMath(mcqContainer);
+            }
+        } else if (activeProblem.type === 'NUM') {
+            document.getElementById('box-num').classList.remove('hidden');
+            const numInput = document.getElementById('num-input');
+            numInput.value = storedResponses[traversalIndex] || '';
+            numInput.oninput = () => {
+                const v = numInput.value.trim();
+                if (v) storedResponses[traversalIndex] = v; else delete storedResponses[traversalIndex];
+                buildShortcutsGridMatrix();
+            };
+        } else if (activeProblem.type === 'TF') {
+            document.getElementById('box-tf').classList.remove('hidden');
+            document.querySelectorAll('#box-tf .flag-tf').forEach(btn => {
+                btn.classList.remove('active');
+                if (storedResponses[traversalIndex] === btn.getAttribute('data-core')) btn.classList.add('active');
+                btn.onclick = () => {
+                    document.querySelectorAll('#box-tf .flag-tf').forEach(el => el.classList.remove('active'));
+                    btn.classList.add('active');
+                    recordInput(btn.getAttribute('data-core'));
+                };
+            });
+        }
+
+        buildShortcutsGridMatrix();
+        document.getElementById('action-back').disabled = traversalIndex === 0;
+        document.getElementById('action-forward').innerText = traversalIndex === APP_LIMITS.totalItems - 1 ? "Finish Quiz" : "Next →";
+
+        if (window.katex && typeof window.renderMathInElement === 'function') {
+            renderMath(document.getElementById('math-prompt-container'));
+        }
+    }
+
+    function recordInput(value) { storedResponses[traversalIndex] = value; buildShortcutsGridMatrix(); }
+
+    function buildShortcutsGridMatrix() {
+        const grid = document.getElementById('navigation-shortcut-grid');
+        grid.innerHTML = "";
+        for (let i = 0; i < APP_LIMITS.totalItems; i++) {
+            const b = document.createElement('button');
+            b.innerText = i + 1;
+            let bgStyle = "bg-slate-100 text-slate-600 border border-slate-300";
+            if (traversalIndex === i) bgStyle = "bg-sky-600 text-white font-bold ring-2 ring-sky-300";
+            else if (storedResponses[i]) bgStyle = "bg-emerald-100 text-emerald-700 border border-emerald-400 font-semibold";
+
+            b.className = `p-2 text-xs text-center rounded-lg transition cursor-pointer min-w-[32px] ${bgStyle}`;
+            b.onclick = () => { traversalIndex = i; synchroniseQuestionIndex(); };
+            grid.appendChild(b);
+        }
+    }
+
+    // ========================================== -->
+    // TIMERS, REPORT, PDF EXPORT & EVENT LISTENERS-->
+    // ========================================== -->
+
+    function beginTimelineScheduler() {
+        document.getElementById('meter-container').classList.remove('hidden');
+        function pulse() {
+            let m = Math.floor(timeTrackingRemaining / 60);
+            let s = timeTrackingRemaining % 60;
+            document.getElementById('clock-countdown').innerText = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+
+            let dynamicPercentage = (timeTrackingRemaining / APP_LIMITS.allocatedDurationSeconds) * 100;
+            const progress = document.getElementById('meter-progress');
+            progress.style.width = `${dynamicPercentage}%`;
+
+            if (dynamicPercentage < 25) progress.style.backgroundColor = 'var(--error)';
+            else if (dynamicPercentage < 50) progress.style.backgroundColor = '#d97706';
+            else progress.style.backgroundColor = '';
+        }
+        pulse();
+        clearInterval(schedulerHandle);
+        schedulerHandle = setInterval(() => {
+            timeTrackingRemaining--;
+            pulse();
+            if (timeTrackingRemaining <= 0) {
+                clearInterval(schedulerHandle);
+                compileFinalPerformanceReport(true);
+            }
+        }, 1000);
+    }
+
+    function sendGradesToTeacher(name, classroom, score, duration, quizTitle) {
+        const url = "https://script.google.com/macros/s/AKfycbzpYkVVYTJ0VvPNVVCj9pIBrzXznUdB9XTPEMJPAQ8AF8qu-x_T-PhrYA7x_wCaZyWs/exec";
+        fetch(url, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                name: name,
+                classroom: classroom,
+                score: score,
+                duration: duration, // start time string, logged into Column E of the sheet
+                quizTitle: quizTitle,
+                date: new Date().toLocaleString()
+            })
+        }).catch(err => console.log("Network trace: Client sync fallback triggered."));
+    }
+
+    function compileFinalPerformanceReport(isTimeout = false) {
+        clearInterval(schedulerHandle);
+        document.getElementById('stage-engine').classList.add('hidden');
+        document.getElementById('meter-container').classList.add('hidden');
+        document.getElementById('stage-summary').classList.remove('hidden');
+
+        if (isTimeout) alert("Time limit reached. Compiling final performance report now.");
+
+        let tallyCorrect = 0;
+        let compilationHtml = "";
+
+        // plain words are shown as text, everything else is LaTeX rendered by KaTeX
+        const isPlain = s => /^(TRUE|FALSE|UNANSWERED)$/i.test(s);
+        const showAns = s => isPlain(String(s)) ? String(s) : (BS + "(" + s + BS + ")");
+        const showUser = (p, s) => p.type === 'NUM' ? escapeHtml(s) : showAns(s);
+        const showKey = p => p.type === 'NUM' ? (BS + "(" + frac(Math.round(p.val * 4), 4) + BS + ")") : showAns(p.solution);
+
+        generatedSuite.forEach((problem, index) => {
+            const userRaw = storedResponses[index];
+            const outcomeState = isAnswerCorrect(problem, userRaw);
+            if (outcomeState) tallyCorrect++;
+
+            const answerColor = outcomeState ? 'var(--success)' : 'var(--error)';
+            const answerBlock =
+                '<p style="margin:0;"><strong>Your Submitted Answer:</strong> <span style="font-weight:600; color:' + answerColor + '; font-size:1.05rem;">' + (userRaw ? showUser(problem, userRaw) : 'Unanswered') + '</span></p>' +
+                '<p style="margin:0; color: var(--text-muted);"><strong>Correct Verification Key:</strong> <span style="font-weight:600; color: var(--text-main); font-size:1.05rem;">' + showKey(problem) + '</span></p>';
+
+            const itemScoreBadge = outcomeState ?
+                `<span style="float: right; font-weight: 700; color: var(--success); background: #f0fdf4; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--success); font-size: 0.85rem;">Score: 1 / 1</span>` :
+                `<span style="float: right; font-weight: 700; color: var(--error); background: #fef2f2; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--error); font-size: 0.85rem;">Score: 0 / 1</span>`;
+
+            compilationHtml += `
+            <div class="report-item" style="position: relative; overflow: auto; background:#ffffff; padding:16px; margin-bottom:12px; border-radius:12px; border-left: 5px solid ${outcomeState ? 'var(--success)' : 'var(--error)'};">
+                ${itemScoreBadge}
+                <div style="font-size: 0.85rem; text-transform: uppercase; font-weight: 700; color: var(--text-muted); margin-bottom: 6px;">
+                    Question ${index + 1} &middot; Type: <span style="color: var(--primary);">${problem.categoryType.replace(/_/g, ' ')}</span>
+                </div>
+                <div style="font-size: 0.95rem; line-height: 1.5; color: var(--text-main); padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 12px;">
+                    ${problem.prompt}
+                    ${problem.equation ? '<div style="text-align:center; font-size:1.1rem; margin:8px 0; overflow-x:auto;">$$' + problem.equation + '$$</div>' : ''}
+                    <div style="max-width:520px; margin:0 auto;">${problem.svg || ''}</div>
+                    ${problem.post ? '<div style="font-weight:600;">' + problem.post + '</div>' : ''}
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; padding-left: 4px;">
+                    ${answerBlock}
+                </div>
+            </div>
+            `;
+        });
+
+        document.getElementById('m-correct').innerText = tallyCorrect;
+        document.getElementById('m-incorrect').innerText = APP_LIMITS.totalItems - tallyCorrect;
+        document.getElementById('m-percent').innerText = `${Math.round((tallyCorrect / APP_LIMITS.totalItems) * 100)}%`;
+
+        const userTitle = document.getElementById('student-name').value.trim();
+        const sectionTitle = document.getElementById('student-section').value.trim();
+
+        const headerMetaHtml = `
+        <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 14px; margin-bottom: 16px; font-size: 0.95rem; line-height:1.4;">
+            <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed #cbd5e1; padding-bottom: 6px; margin-bottom: 6px; flex-wrap: wrap; gap: 8px;">
+                <div><strong>Student Name:</strong> <span style="color: var(--primary); font-weight: 600;">${userTitle}</span></div>
+                <div><strong>Class Section:</strong> <span style="color: var(--primary); font-weight: 600;">${sectionTitle}</span></div>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem;">
+                <div><strong>Quiz Assessment:</strong> <span style="color: #475569; font-weight: 700;">Function derivatives (Grade 11)</span></div>
+                <div><strong>Quiz Start Timestamp:</strong> <span style="font-family: monospace; font-weight: 600;">${formattedQuizStartTimeStamp}</span></div>
+            </div>
+        </div>
+        `;
+
+        document.getElementById('report-injection-zone').innerHTML = headerMetaHtml + compilationHtml;
+        if (window.katex && typeof window.renderMathInElement === 'function') {
+            renderMath(document.getElementById('report-injection-zone'));
+        }
+
+        sendGradesToTeacher(
+            userTitle,
+            sectionTitle,
+            `${tallyCorrect} / ${APP_LIMITS.totalItems}`,
+            formattedQuizStartTimeStamp,
+            "Function derivatives"
+        );
+    }
+
+    document.getElementById('action-start').onclick = () => {
+        if (!document.getElementById('student-name').value.trim() || !document.getElementById('student-section').value.trim()) {
+            alert("Please complete credential parameters to unlock.");
+            return;
+        }
+        const now = new Date();
+        formattedQuizStartTimeStamp = now.toLocaleDateString() + " @ " + now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+        document.getElementById('stage-auth').classList.add('hidden');
+        document.getElementById('stage-engine').classList.remove('hidden');
+        generateEntireQuizSuite();
+        beginTimelineScheduler();
+        synchroniseQuestionIndex();
+    };
+
+    document.getElementById('action-forward').onclick = () => {
+        if (traversalIndex < APP_LIMITS.totalItems - 1) {
+            traversalIndex++;
+            synchroniseQuestionIndex();
+        } else {
+            if (confirm("Finalize and compile report sheets?")) compileFinalPerformanceReport();
+        }
+    };
+
+    document.getElementById('action-back').onclick = () => {
+        if (traversalIndex > 0) {
+            traversalIndex--;
+            synchroniseQuestionIndex();
+        }
+    };
+
+    document.getElementById('action-retry').onclick = () => {
+        storedResponses = {}; traversalIndex = 0;
+        timeTrackingRemaining = APP_LIMITS.allocatedDurationSeconds;
+        document.getElementById('stage-summary').classList.add('hidden');
+        document.getElementById('stage-auth').classList.remove('hidden');
+    };
+
+    // Print-optimised styles (fixes the flexbox page-clipping bug when saving the report as PDF)
+    if (!document.getElementById('print-fix-styles')) {
+        const style = document.createElement('style');
+        style.id = 'print-fix-styles';
+        style.innerHTML = `
+            @media print {
+                html, body { display: block !important; height: auto !important; overflow: visible !important; background: white !important; }
+                #stage-summary { display: block !important; max-width: 100% !important; width: 100% !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; border: none !important; }
+                footer, #stage-auth, #stage-engine, button, .bg-gradient-to-r button { display: none !important; }
+            }
+        `;
+        document.head.appendChild(style);
+    }
+
+    // PDF buttons open the print dialog (Save as PDF)
+    document.querySelectorAll('button').forEach(button => {
+        if (button.textContent.includes('Save as PDF') || button.textContent.includes('Download as PDF')) {
+            button.removeAttribute('onclick');
+            button.addEventListener('click', (e) => { e.preventDefault(); window.print(); });
+        }
+    });
+</script>
+</body>
+</html>

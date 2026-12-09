@@ -71,7 +71,6 @@
             <div class="flex justify-between items-center border-b border-slate-200 pb-4 mb-5 flex-wrap gap-4">
                 <div class="flex items-center gap-4">
                     <span class="text-xs font-bold text-sky-600 uppercase tracking-widest">Question Tracker &middot; <span id="idx-current">0</span> / <span id="idx-total">0</span></span>
-                    <span id="txt-tier-badge" class="px-2.5 py-1 rounded-md text-xs font-extrabold uppercase bg-slate-100 text-slate-600">Tier</span>
                 </div>
 
                 <!-- TIMER COMPONENT: Grouped tightly inside the primary top header control area -->
@@ -159,7 +158,7 @@
     const APP_LIMITS = {
         totalItems: 20,
         allocatedDurationSeconds: 1500, // 25 minutes
-        tiers: { easy: 7, medium: 7, hard: 6 }
+        mix: { easy: 10, medium: 10 }   // internal balance only (not shown to students)
     };
 
     let generatedSuite = [];
@@ -229,7 +228,7 @@
     }
 
     // ==========================================================
-    // QUESTION GENERATORS  (22 engines: 8 easy, 8 medium, 6 hard)
+    // QUESTION GENERATORS  (simple + medium only)
     // Every engine draws NEW numbers each time and computes the exact answer.
     // ==========================================================
     const GENERATORS = [
@@ -406,76 +405,191 @@
                 post: Q('If $f$ is continuous at $x=' + t + '$, then $a=$'), res: NUM(a) };
         } },
 
-        // ===================== HARD =====================
-        // PDF q13 : domain of 1 / f
-        { t: 'hard', c: 'DOMAIN OF 1 / f', m: () => {
-            const t = pick([4, 6]), s = t - pick([1, 2]), k = t / 2 + pick([0, 0, 1]), root = Math.random() < 0.4;
-            let a, b, c, r1 = null;
-            if (!root) { a = ri(1, 4); b = ri(-12, 12); c = Math.floor(b * b / (4 * a)) + ri(1, 4); }
-            else { do { r1 = ri(-3, t - 1); } while (r1 === s); const r2 = t + ri(1, 3); a = ri(1, 2); b = -a * (r1 + r2); c = a * r1 * r2; }
-            const excl = root ? [s, r1, 2 * k] : [s, 2 * k];
-            const fakes = [setR([s]), setR([2 * k]), setR([s, 0, 2 * k]), setR([s, t]), setR([s, t, 2 * k]), setR(root ? [s, 2 * k] : [s, 0])];
-            if (root) fakes.push(setR([r1, s]));
-            return { pre: DEF,
-                eq: CASE([[F(P([a, b, c]), P([1, -s])), 'x ' + IN + ' ]' + MI + ';' + s + '[' + CUP + ']' + s + ';' + t + '['],
-                          [T([[-1, F(1, 2) + 'x^2'], [k, 'x']]), 'x ' + IN + ' [' + t + ';' + PI + '[']]),
-                post: Q('Find the domain of definition of the function $g$ defined by $g(x)=@dfrac{1}{f(x)}$.'),
-                res: { ans: setR(excl), fakes } };
+        // ===================== MORE EASY =====================
+        // continuity of basic functions over R, TRUE / FALSE
+        { t: 'easy', c: 'CONTINUITY OF BASIC FUNCTIONS (TRUE / FALSE)', m: () => {
+            const n = ri(1, 4), k = ri(1, 5), p = ri(-3, 3), a = nz(-3, 3), c = nz(-4, 4);
+            const opts = [
+                { e: P([nz(1, 3) * sg(), ri(-4, 4), ri(-5, 5), ri(-5, 5)]), v: true },
+                { e: F(1, P([1, 0, -n * n])), v: false },
+                { e: F(1, P([1, 0, k])), v: true },
+                { e: SQ(P([1, -p])), v: false },
+                { e: SQ(P([1, 0, k])), v: true },
+                { e: F(P([1, a]), P([1, -c])), v: false }
+            ];
+            const o = pick(opts);
+            return { tf: true, truth: o.v ? 'TRUE' : 'FALSE', pre: DEF, eq: tx('f(x)=') + o.e,
+                post: TFQ('$f$ is continuous over $@mathbb{R}$.') };
         } },
-        // new : two parameters, three pieces
-        { t: 'hard', c: 'TWO PARAMETERS (CONTINUOUS OVER R)', m: () => {
-            const k = ri(1, 2), p = ri(-3, 3), r = nz(-3, 3), a = nz(-4, 4), b = ri(-5, 5);
-            const A = -a * k + b, B = a * k + b, q = A - k * k + p * k, s = B - r * k;
-            const ans = tx('a=' + a + ',@quad b=' + b), mk = (x, y) => tx('a=' + x + ',@quad b=' + y);
-            return { pre: DEF,
-                eq: CASE([[P([1, p, q]), 'x ' + LE + ' ' + (-k)], ['ax + b', (-k) + ' ' + LT + ' x ' + LT + ' ' + k], [T([[r, 'x'], [s, '']]), 'x ' + GE + ' ' + k]]),
-                post: Q('Find the values of $a$ and $b$ so that $f$ is continuous over $@mathbb{R}$.'),
-                res: { ans, fakes: [mk(b, a), mk(-a, b), mk(a, -b), mk(a + 1, b), mk(a, b + 1), mk(-a, -b), mk(a - 1, b - 1)] } };
+        // a point where the function is not defined
+        { t: 'easy', c: 'CONTINUITY AT A POINT (UNDEFINED POINT)', m: () => {
+            const c = pick([-3, -2, -1, 1, 2, 3]);
+            let p; do { p = nz(-5, 5); } while (p === -c);
+            const atC = Math.random() < 0.5;
+            const x0 = atC ? c : c + pick([-2, -1, 1, 2]);
+            return { tf: true, truth: atC ? 'FALSE' : 'TRUE', pre: DEF,
+                eq: tx('f(x)=') + F(P([1, p]), P([1, -c])),
+                post: TFQ('$f$ is continuous at $x=' + x0 + '$.') };
         } },
-        // new : conjugate expression, find a
-        { t: 'hard', c: 'FINDING A PARAMETER (CONJUGATE)', m: () => {
-            const q = ri(2, 5), r = ri(1, 4), p = q * q - r, sgn = sg();
-            const num = sgn > 0 ? SQ(P([1, p])) + ' - ' + q : q + ' - ' + SQ(P([1, p]));
+        // domain of a linear radical
+        { t: 'easy', c: 'DOMAIN OF A SQUARE ROOT (LINEAR)', m: () => {
+            const m = pick([1, 2, 3]), p = ri(-4, 4), s = sg();
+            const ans = s > 0 ? '[' + p + ';' + PI + '[' : ']' + MI + ';' + p + ']';
+            return { pre: 'Let $f$ be the function defined by:', eq: tx('f(x)=') + SQ(T([[s * m, 'x'], [-s * m * p, '']])),
+                post: Q('The domain of definition of $f$ (where $f$ is continuous) is:'),
+                res: { ans, fakes: ['[' + p + ';' + PI + '[', ']' + MI + ';' + p + ']', ']' + p + ';' + PI + '[', ']' + MI + ';' + p + '[', '[' + (-p) + ';' + PI + '[', ALLR] } };
+        } },
+        // domain of a simple fraction
+        { t: 'easy', c: 'DOMAIN OF A SIMPLE FRACTION', m: () => {
+            const m = pick([1, 2, 3]), c = nz(-4, 4), a = nz(-5, 5);
+            return { pre: 'Let $f$ be the function defined by:', eq: tx('f(x)=') + F(T([[1, 'x'], [a, '']]), T([[m, 'x'], [-m * c, '']])),
+                post: Q('The domain of definition of $f$ is:'),
+                res: { ans: setR([c]), fakes: [setR([-c]), setR([a]), setR([-a]), setR([c, -a]), ALLR, setR([0])] } };
+        } },
+        // points of discontinuity of a rational function
+        { t: 'easy', c: 'POINTS OF DISCONTINUITY (RATIONAL FUNCTION)', m: () => {
+            let r1, r2, a;
+            do { r1 = ri(-4, 2); r2 = r1 + ri(1, 4); a = nz(-5, 5); } while (a === -r1 || a === -r2);
+            const B = v => tx('@{') + [...new Set(v)].sort((x, y) => x - y).join(' ; ') + tx('@}');
+            return { pre: 'Let $f$ be the function defined by:', eq: tx('f(x)=') + F(P([1, a]), P([1, -(r1 + r2), r1 * r2])),
+                post: Q('The set of real numbers at which $f$ is not continuous is:'),
+                res: { ans: B([r1, r2]), fakes: [B([-r1, -r2]), B([r1]), B([r2]), B([-a]), B([r1, r2, -a]), B([r1, -r2])] } };
+        } },
+        // one-sided limit of a piecewise function
+        { t: 'easy', c: 'ONE-SIDED LIMIT (PIECEWISE FUNCTION)', m: () => {
+            const c = pick([-2, -1, 1, 2, 3]), m = nz(-4, 4), b = ri(-6, 6), p = nz(-3, 3), q = ri(-6, 6), right = Math.random() < 0.5;
+            return { pre: DEF,
+                eq: CASE([[T([[m, 'x'], [b, '']]), 'x ' + LE + ' ' + c], [T([[p, 'x^2'], [q, '']]), 'x ' + GT + ' ' + c]]),
+                post: Q('$@displaystyle @lim_{x @to ' + c + (right ? '^{+}' : '^{-}') + '} f(x)=$'),
+                res: NUM(right ? p * c * c + q : m * c + b) };
+        } },
+        // continuity deduced from limits and value, TRUE / FALSE
+        { t: 'easy', c: 'CONTINUITY FROM LIMITS AND VALUE (TRUE / FALSE)', m: () => {
+            const c = nz(-4, 4), A = ri(-5, 5), e = pick([-3, -2, -1, 1, 2, 3]), good = Math.random() < 0.5;
+            let B = A, C = A;
+            if (!good) { const mode = ri(0, 2); if (mode === 0) B = A + e; else if (mode === 1) C = A + e; else { B = A + e; C = B; } }
+            return { tf: true, truth: (A === B && B === C) ? 'TRUE' : 'FALSE',
+                pre: Q('Let $f$ be a function defined over $@mathbb{R}$ such that $@displaystyle @lim_{x @to ' + c + '^{-}} f(x)=' + A + '$, $@displaystyle @lim_{x @to ' + c + '^{+}} f(x)=' + B + '$ and $f(' + c + ')=' + C + '$.'),
+                post: TFQ('$f$ is continuous at $x=' + c + '$.') };
+        } },
+        // find m, two linear pieces
+        { t: 'easy', c: 'FINDING A PARAMETER (TWO LINEAR PIECES)', m: () => {
+            const c = pick([-3, -2, -1, 1, 2, 3]), b = ri(-5, 5), p = nz(-4, 4), r = ri(-5, 5);
+            return { pre: DEF,
+                eq: CASE([[T([[1, 'mx'], [b, '']]), 'x ' + LE + ' ' + c], [T([[p, 'x'], [r, '']]), 'x ' + GT + ' ' + c]]),
+                post: Q('If $f$ is continuous at $x=' + c + '$, then $m=$'), res: NUM(p * c + r - b, c) };
+        } },
+        // properties of operations on continuous functions
+        { t: 'easy', c: 'CONTINUITY AND OPERATIONS (TRUE / FALSE)', m: () => {
+            const s = pick([
+                ['If $f$ and $g$ are continuous at $a$, then $f+g$ is continuous at $a$.', true],
+                ['If $f$ and $g$ are continuous at $a$, then $f @times g$ is continuous at $a$.', true],
+                ['If $f$ and $g$ are continuous at $a$ and $g(a) @ne 0$, then $@dfrac{f}{g}$ is continuous at $a$.', true],
+                ['If $f$ and $g$ are continuous at $a$, then $@dfrac{f}{g}$ is continuous at $a$.', false],
+                ['If $f$ is continuous at $a$ and $g$ is not continuous at $a$, then $f+g$ is not continuous at $a$.', true],
+                ['If $f$ is continuous at $a$, then $|f|$ is continuous at $a$.', true],
+                ['If $f$ and $g$ are both not continuous at $a$, then $f+g$ is not continuous at $a$.', false]
+            ]);
+            return { tf: true, truth: s[1] ? 'TRUE' : 'FALSE', pre: TFQ(s[0]), eq: '', post: '' };
+        } },
+        // concepts: continuity, limits and values
+        { t: 'easy', c: 'CONTINUITY AND LIMITS (CONCEPTS, TRUE / FALSE)', m: () => {
+            const s = pick([
+                ['If $f$ is continuous at $a$, then $f$ is defined at $a$.', true],
+                ['If $f$ is defined at $a$, then $f$ is continuous at $a$.', false],
+                ['If $f$ is continuous at $a$, then $@displaystyle @lim_{x @to a} f(x)=f(a)$.', true],
+                ['If $@displaystyle @lim_{x @to a} f(x)$ exists, then $f$ is continuous at $a$.', false],
+                ['If $f$ is continuous at $a$, then $f$ is continuous at every real number.', false],
+                ['If $@displaystyle @lim_{x @to a^{-}} f(x)=@lim_{x @to a^{+}} f(x)=f(a)$, then $f$ is continuous at $a$.', true],
+                ['If $@displaystyle @lim_{x @to a^{-}} f(x) @ne @lim_{x @to a^{+}} f(x)$, then $f$ is not continuous at $a$.', true]
+            ]);
+            return { tf: true, truth: s[1] ? 'TRUE' : 'FALSE', pre: TFQ(s[0]), eq: '', post: '' };
+        } },
+        // known functions
+        { t: 'easy', c: 'CONTINUITY OF KNOWN FUNCTIONS (TRUE / FALSE)', m: () => {
+            const s = pick([
+                ['Every polynomial function is continuous over $@mathbb{R}$.', true],
+                ['Every rational function is continuous over $@mathbb{R}$.', false],
+                ['A rational function is continuous at every real number of its domain of definition.', true],
+                ['The function $x @mapsto @sqrt{x}$ is continuous over $[0;+@infty[$.', true],
+                ['The function $x @mapsto @sqrt{x}$ is continuous over $@mathbb{R}$.', false],
+                ['The function $x @mapsto @dfrac{1}{x}$ is continuous over $@mathbb{R}$.', false],
+                ['The function $x @mapsto @dfrac{1}{x}$ is continuous over $]0;+@infty[$.', true],
+                ['The function $x @mapsto |x|$ is continuous over $@mathbb{R}$.', true]
+            ]);
+            return { tf: true, truth: s[1] ? 'TRUE' : 'FALSE', pre: TFQ(s[0]), eq: '', post: '' };
+        } },
+
+        // ===================== MORE MEDIUM =====================
+        // factoring with a linear term, find k
+        { t: 'medium', c: 'FINDING A PARAMETER (FACTORING, LINEAR TERM)', m: () => {
+            const c = nz(-4, 4), b = ri(-4, 4);
             return { pre: 'Let $f$ be the function defined as:',
-                eq: CASE([[F(num, P([1, -r])), 'x ' + NE + ' ' + r], ['a', 'x = ' + r]]),
-                post: Q('If $f$ is continuous at $x=' + r + '$, then $a=$'), res: NUM(sgn, 2 * q) };
+                eq: CASE([[F(P([1, b, -(c * c + b * c)]), P([1, -c])), 'x ' + NE + ' ' + c], ['k', 'x = ' + c]]),
+                post: Q('If $f$ is continuous at $x=' + c + '$, then $k=$'), res: NUM(2 * c + b) };
         } },
-        // new : factoring on the right, find m
-        { t: 'hard', c: 'FINDING A PARAMETER (FACTORING ON THE RIGHT)', m: () => {
-            const c = pick([1, 2, 3]), mm = nz(-3, 3), r = mm * c * c + 1 - c;
+        // a appears in both pieces
+        { t: 'medium', c: 'FINDING A PARAMETER (a IN BOTH PIECES)', m: () => {
+            const c = pick([-2, -1, 2, 3]), p = ri(-5, 5);
             return { pre: DEF,
-                eq: CASE([[T([[1, 'mx^2'], [1, '']]), 'x ' + LE + ' ' + c], [F(P([1, r - c, -c * r]), P([1, -c])), 'x ' + GT + ' ' + c]]),
-                post: Q('If $f$ is continuous at $x=' + c + '$, then $m=$'), res: NUM(mm) };
+                eq: CASE([[T([[1, 'ax'], [p, '']]), 'x ' + LE + ' ' + c], [T([[1, 'x^2'], [1, 'a']]), 'x ' + GT + ' ' + c]]),
+                post: Q('If $f$ is continuous at $x=' + c + '$, then $a=$'), res: NUM(c * c - p, c - 1) };
         } },
-        // new : conjugate expression, TRUE / FALSE
-        { t: 'hard', c: 'CONTINUITY AT A POINT (CONJUGATE, TRUE / FALSE)', m: () => {
-            const q = ri(2, 5), r = ri(1, 4), p = q * q - r, sgn = sg(), good = Math.random() < 0.5;
-            const num = sgn > 0 ? SQ(P([1, p])) + ' - ' + q : q + ' - ' + SQ(P([1, p]));
-            const val = frac(sgn, 2 * q);
-            const k = good ? val : pick([frac(sgn, q), frac(-sgn, 2 * q), frac(2 * sgn, q), frac(sgn, 2 * q + 1)]);
-            return { tf: true, truth: good ? 'TRUE' : 'FALSE', pre: DEF,
-                eq: CASE([[F(num, P([1, -r])), 'x ' + NE + ' ' + r], [k, 'x = ' + r]]),
-                post: TFQ('$f$ is continuous at $x=' + r + '$.') };
+        // absolute value, one-sided limit
+        { t: 'medium', c: 'ONE-SIDED LIMIT (ABSOLUTE VALUE)', m: () => {
+            const c = nz(-4, 4), right = Math.random() < 0.5;
+            return { pre: Q('Let $f$ be the function defined for $x @ne ' + c + '$ by:'),
+                eq: tx('f(x)=') + F(P([1, 0, -c * c]), '|' + P([1, -c]) + '|'),
+                post: Q('$@displaystyle @lim_{x @to ' + c + (right ? '^{+}' : '^{-}') + '} f(x)=$'),
+                res: NUM(right ? 2 * c : -2 * c) };
         } },
-        // new : square root defined on all of R (closed interval for a)
-        { t: 'hard', c: 'DOMAIN IS R (RADICAL, CLOSED INTERVAL)', m: () => {
-            if (Math.random() < 0.5) {
-                const k = ri(1, 4);
-                return { pre: 'Let $f$ be the function defined as:', eq: tx('f(x)=') + SQ(T([[1, 'x^2'], [1, 'ax'], [k * k, '']])),
-                    post: Q('If $f$ is defined (and continuous) over $@mathbb{R}$, then the set of values of $a$ is:'),
-                    res: { ans: '[-' + 2 * k + ';' + 2 * k + ']', fakes: [']-' + 2 * k + ';' + 2 * k + '[', ']' + MI + ';-' + 2 * k + ']' + CUP + '[' + 2 * k + ';' + PI + '[', '[-' + k + ';' + k + ']', '[-' + 4 * k + ';' + 4 * k + ']'] } };
-            }
-            const be = nz(-4, 4), h = be * be;
-            return { pre: 'Let $f$ be the function defined as:', eq: tx('f(x)=') + SQ(T([[1, 'x^2'], [2 * be, 'x'], [1, 'a']])),
-                post: Q('If $f$ is defined (and continuous) over $@mathbb{R}$, then the set of values of $a$ is:'),
-                res: { ans: '[' + h + ';' + PI + '[', fakes: [']' + h + ';' + PI + '[', ']' + MI + ';' + h + ']', '[' + Math.abs(be) + ';' + PI + '[', '[' + (-h) + ';' + PI + '['] } };
+        // domain of a square root of a quadratic
+        { t: 'medium', c: 'DOMAIN OF A SQUARE ROOT (QUADRATIC)', m: () => {
+            const r1 = ri(-4, 2), r2 = r1 + ri(1, 4), outside = Math.random() < 0.5;
+            const out = ']' + MI + ';' + r1 + ']' + CUP + '[' + r2 + ';' + PI + '[';
+            const inn = '[' + r1 + ';' + r2 + ']';
+            return { pre: 'Let $f$ be the function defined by:',
+                eq: tx('f(x)=') + SQ(outside ? P([1, -(r1 + r2), r1 * r2]) : P([-1, r1 + r2, -r1 * r2])),
+                post: Q('The domain of definition of $f$ (where $f$ is continuous) is:'),
+                res: outside
+                    ? { ans: out, fakes: [']' + MI + ';' + r1 + '[' + CUP + ']' + r2 + ';' + PI + '[', inn, ']' + r1 + ';' + r2 + '[', ALLR] }
+                    : { ans: inn, fakes: [']' + r1 + ';' + r2 + '[', out, ']' + MI + ';' + r1 + '[' + CUP + ']' + r2 + ';' + PI + '[', '[' + (-r2) + ';' + (-r1) + ']'] } };
+        } },
+        // domain of 1 over a square root
+        { t: 'medium', c: 'DOMAIN OF 1 / SQUARE ROOT', m: () => {
+            const m = pick([1, 2, 3]), p = ri(-4, 4), s = sg();
+            const ans = s > 0 ? ']' + p + ';' + PI + '[' : ']' + MI + ';' + p + '[';
+            return { pre: 'Let $f$ be the function defined by:', eq: tx('f(x)=') + F(1, SQ(T([[s * m, 'x'], [-s * m * p, '']]))),
+                post: Q('The domain of definition of $f$ (where $f$ is continuous) is:'),
+                res: { ans, fakes: ['[' + p + ';' + PI + '[', ']' + MI + ';' + p + ']', ']' + p + ';' + PI + '[', ']' + MI + ';' + p + '[', setR([p]), ALLR] } };
+        } },
+        // continuity over an interval, TRUE / FALSE
+        { t: 'medium', c: 'CONTINUITY OVER AN INTERVAL (TRUE / FALSE)', m: () => {
+            const c = nz(-4, 4), p = ri(-4, 4), n = ri(1, 4);
+            const opts = [
+                [F(1, P([1, -c])), ']' + c + ';' + PI + '[', true],
+                [F(1, P([1, -c])), ']' + MI + ';' + c + '[', true],
+                [F(1, P([1, -c])), '[' + c + ';' + PI + '[', false],
+                [F(1, P([1, -c])), '[' + (c - 1) + ';' + (c + 1) + ']', false],
+                [SQ(P([1, -p])), '[' + p + ';' + PI + '[', true],
+                [SQ(P([1, -p])), ']' + p + ';' + PI + '[', true],
+                [SQ(P([1, -p])), ']' + MI + ';' + p + ']', false],
+                [SQ(P([1, -p])), '[' + (p - 1) + ';' + (p + 2) + ']', false],
+                [F(1, P([1, 0, -n * n])), ']' + (-n) + ';' + n + '[', true],
+                [F(1, P([1, 0, -n * n])), ']' + n + ';' + PI + '[', true],
+                [F(1, P([1, 0, -n * n])), '[' + (-n) + ';' + n + ']', false],
+                [F(1, P([1, 0, -n * n])), ']' + MI + ';' + n + '[', false]
+            ];
+            const o = pick(opts);
+            return { tf: true, truth: o[2] ? 'TRUE' : 'FALSE', pre: DEF, eq: tx('f(x)=') + o[0],
+                post: TFQ('$f$ is continuous over $' + o[1] + '$.') };
         } }
     ];
 
     function buildProblem(g) {
         const o = g.m();
         return {
-            tier: g.t, categoryType: g.c, type: o.tf ? 'TF' : 'MCQ',
+            categoryType: g.c, type: o.tf ? 'TF' : 'MCQ',
             prompt: o.pre || '', equation: o.eq || '', post: o.post || '',
             pool: o.tf ? [] : buildChoices(o.res.ans, o.res.fakes),
             solution: o.tf ? o.truth : o.res.ans
@@ -484,9 +598,8 @@
 
     function generateEntireQuizSuite() {
         generatedSuite = [];
-        ['easy', 'medium', 'hard'].forEach(tier => {
-            const gens = shuffleArray(GENERATORS.filter(g => g.t === tier)).slice(0, APP_LIMITS.tiers[tier]);
-            gens.forEach(g => generatedSuite.push(buildProblem(g)));
+        ['easy', 'medium'].forEach(level => {
+            shuffleArray(GENERATORS.filter(g => g.t === level)).slice(0, APP_LIMITS.mix[level]).forEach(g => generatedSuite.push(buildProblem(g)));
         });
     }
 
@@ -512,7 +625,6 @@
 
         document.getElementById('idx-current').innerText = traversalIndex + 1;
         document.getElementById('idx-total').innerText = APP_LIMITS.totalItems;
-        document.getElementById('txt-tier-badge').innerText = activeProblem.tier + " tier";
 
         const equationBlock = activeProblem.equation ? `
             <div style="font-size:1.25rem; color: var(--primary); margin: 10px 0; text-align:center; overflow-x:auto;">

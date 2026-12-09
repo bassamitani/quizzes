@@ -71,7 +71,6 @@
             <div class="flex justify-between items-center border-b border-slate-200 pb-4 mb-5 flex-wrap gap-4">
                 <div class="flex items-center gap-4">
                     <span class="text-xs font-bold text-sky-600 uppercase tracking-widest">Question Tracker &middot; <span id="idx-current">0</span> / <span id="idx-total">0</span></span>
-                    <span id="txt-tier-badge" class="px-2.5 py-1 rounded-md text-xs font-extrabold uppercase bg-slate-100 text-slate-600">Tier</span>
                 </div>
 
                 <!-- TIMER COMPONENT: Grouped tightly inside the primary top header control area -->
@@ -159,7 +158,7 @@
     const APP_LIMITS = {
         totalItems: 20,
         allocatedDurationSeconds: 1500, // 25 minutes
-        tiers: { easy: 7, medium: 7, hard: 6 }
+        mix: { easy: 10, medium: 10 }   // internal balance only (not shown to students)
     };
 
     let generatedSuite = [];
@@ -252,7 +251,7 @@
     }
 
     // ==========================================================
-    // QUESTION GENERATORS  (24 engines: 9 easy, 9 medium, 6 hard)
+    // QUESTION GENERATORS  (simple + medium only)
     // Every engine draws NEW numbers each time and computes the exact answer.
     // ==========================================================
     const GENERATORS = [
@@ -392,57 +391,146 @@
                 post: TFQ('$I(' + cx + ',' + cy + ')$ is a center of symmetry of the curve of $f$.') };
         } },
 
-        // ===================== HARD =====================
-        // PDF MCQ 4 : axis of a rational function
-        { t: 'hard', c: 'FINDING A PARAMETER (AXIS, RATIONAL FUNCTION)', m: () => {
-            const p = ri(1, 4), h = nz(-4, 5), k = ri(1, 5), c = ri(-6, 8);
-            return { pre: FNDEF, eq: tx('f(x)=') + F(T([[p, 'x^2'], [-1, 'ax'], [c, '']]), P([1, -2 * h, h * h + k])),
-                post: Q('If the line $x=' + h + '$ is an axis of symmetry of the curve of $f$, then $a=$'), res: NUM(2 * p * h) };
+        // ===================== MORE EASY =====================
+        // vertex form, MCQ
+        { t: 'easy', c: 'AXIS OF SYMMETRY (VERTEX FORM)', m: () => {
+            const a = nz(-3, 3), h = nz(-5, 5), k = ri(-6, 6);
+            return { pre: FNDEF, eq: tx('f(x)=') + T([[a, '(' + P([1, -h]) + ')^2'], [k, '']]),
+                post: Q('The axis of symmetry of the curve of $f$ is the line:'),
+                res: { ans: 'x=' + h, fakes: ['x=' + (-h), 'x=' + k, 'y=' + h, 'x=' + (h + 1), 'x=' + (-k)] } };
         } },
-        // PDF MCQ 5 : axis of a quartic
-        { t: 'hard', c: 'FINDING A PARAMETER (AXIS, QUARTIC)', m: () => {
-            const h = pick([-2, -1, 1, 2]), a = ri(-3, 10), d = 8 * h * h * h - 2 * h * a, e = ri(-5, 5);
-            return { pre: FNDEF, eq: tx('f(x)=') + T([[1, 'x^4'], [-4 * h, 'x^3'], [1, 'ax^2'], [d, 'x'], [e, '']]),
-                post: Q('If the line $x=' + h + '$ is an axis of symmetry of the curve of $f$, then $a=$'), res: NUM(a) };
+        // absolute value, MCQ
+        { t: 'easy', c: 'AXIS OF SYMMETRY (ABSOLUTE VALUE, MCQ)', m: () => {
+            const h = nz(-6, 6), q = nz(-5, 6);
+            return { pre: FNDEF, eq: tx('f(x)=') + AB(P([1, -h])) + (q < 0 ? ' - ' : ' + ') + Math.abs(q),
+                post: Q('The axis of symmetry of the curve of $f$ is the line:'),
+                res: { ans: 'x=' + h, fakes: ['x=' + (-h), 'x=' + q, 'x=' + (-q), 'y=' + h, 'x=' + (h + 1)] } };
         } },
-        // PDF TF 4 : center of (px^2+qx+s)/(x+r)
-        { t: 'hard', c: 'CENTER OF SYMMETRY (QUADRATIC / LINEAR, TRUE / FALSE)', m: () => {
-            const p = ri(1, 2), q = ri(-5, 6), r = nz(-3, 3), K = nz(-4, 4), s = K - p * r * r + q * r, good = Math.random() < 0.5;
-            const y = q - 2 * p * r; let cx = -r, cy = y;
-            if (!good) { const alts = [[-r, y + nz(-3, 3)], [r, y], [-r, q], [-r, -y]].filter(a => !(a[0] === -r && a[1] === y)); [cx, cy] = pick(alts); }
-            return { tf: true, truth: good ? 'TRUE' : 'FALSE', pre: FNDEF, eq: tx('f(x)=') + F(P([p, q, s]), P([1, r])),
-                post: TFQ('$I(' + cx + ',' + cy + ')$ is a center of symmetry of the curve of $f$.') };
+        // axis from two points with equal ordinates
+        { t: 'easy', c: 'AXIS FROM TWO POINTS WITH THE SAME ORDINATE', m: () => {
+            const p = ri(-6, 3), q = p + ri(1, 7), y = ri(-5, 9);
+            return { pre: Q('The curve of a quadratic function $f$ passes through the points $A(' + p + ',' + y + ')$ and $B(' + q + ',' + y + ')$.'),
+                post: Q('The axis of symmetry of the curve of $f$ is the line:'),
+                res: { ans: 'x=' + frac(p + q, 2), fakes: ['x=' + (p + q), 'x=' + frac(-(p + q), 2), 'x=' + frac(q - p, 2), 'y=' + frac(p + q, 2), 'x=' + y] } };
         } },
-        // new : find b from a given center
-        { t: 'hard', c: 'FINDING A PARAMETER (GIVEN CENTER, QUADRATIC / LINEAR)', m: () => {
-            const p = nz(-3, 3), c = nz(-3, 3), k = ri(-6, 8), b = k - 2 * p * c; let s;
-            do { s = ri(-6, 6); } while (p * c * c + b * c + s === 0);
-            return { pre: FNDEF, eq: tx('f(x)=') + F(T([[p, 'x^2'], [1, 'bx'], [s, '']]), P([1, -c])),
-                post: Q('If the point $I(' + c + ',' + k + ')$ is a center of symmetry of the curve of $f$, then $b=$'), res: NUM(b) };
+        // symmetric point about an axis
+        { t: 'easy', c: 'SYMMETRIC POINT ABOUT AN AXIS', m: () => {
+            let h = nz(-4, 4), p; do { p = ri(-5, 5); } while (p === h);
+            const y = ri(-5, 7), B = (u, v) => 'B(' + u + ',' + v + ')';
+            return { pre: Q('The line $x=' + h + '$ is an axis of symmetry of the curve of $f$, and $A(' + p + ',' + y + ')$ is a point of this curve.'),
+                post: Q('The symmetric point of $A$ with respect to this axis, which also belongs to the curve, is:'),
+                res: { ans: B(2 * h - p, y), fakes: [B(-p, y), B(2 * h - p, -y), B(p - 2 * h, y), B(h, y), B(2 * h + p, y), B(p, -y)] } };
         } },
-        // new : even / odd with two parameters
-        { t: 'hard', c: 'TWO PARAMETERS (EVEN / ODD FUNCTION)', m: () => {
-            const u = nz(-4, 4), w = nz(-5, 5), p = nz(-3, 3), z = nz(-5, 5);
-            if (Math.random() < 0.5) {
-                return { pre: FNDEF, eq: tx('f(x)=') + T([[1, '(' + T([[1, 'a'], [-u, '']]) + ')x^3'], [p, 'x^2'], [1, '(' + T([[1, 'b'], [w, '']]) + ')x'], [z, '']]),
-                    post: Q('If $f$ is an even function, then:'), res: { ans: PAIR(u, -w), fakes: pairFakes(u, -w) } };
-            }
-            return { pre: FNDEF, eq: tx('f(x)=') + T([[p, 'x^3'], [1, '(' + T([[1, 'a'], [u, '']]) + ')x^2'], [z, 'x'], [1, '(' + T([[1, 'b'], [w, '']]) + ')']]),
-                post: Q('If $f$ is an odd function, then:'), res: { ans: PAIR(-u, -w), fakes: pairFakes(-u, -w) } };
+        // symmetric point about a center
+        { t: 'easy', c: 'SYMMETRIC POINT ABOUT A CENTER', m: () => {
+            let h = ri(-4, 4), p; do { p = ri(-5, 5); } while (p === h);
+            const k = ri(-4, 4), y = ri(-6, 6), B = (u, v) => 'B(' + u + ',' + v + ')';
+            return { pre: Q('The point $I(' + h + ',' + k + ')$ is a center of symmetry of the curve of $f$, and $A(' + p + ',' + y + ')$ is a point of this curve.'),
+                post: Q('The symmetric point of $A$ with respect to $I$, which also belongs to the curve, is:'),
+                res: { ans: B(2 * h - p, 2 * k - y), fakes: [B(-p, -y), B(2 * h - p, y), B(p, 2 * k - y), B(h - p, k - y), B(2 * h - p, -y), B(p - 2 * h, y - 2 * k)] } };
         } },
-        // new : axis of a rational function, TRUE / FALSE
-        { t: 'hard', c: 'AXIS OF SYMMETRY (RATIONAL FUNCTION, TRUE / FALSE)', m: () => {
-            const p = ri(1, 3), h = nz(-4, 4), k = ri(1, 5), s = ri(-6, 6), good = Math.random() < 0.5;
-            const q = -2 * p * h + (good ? 0 : nz(-3, 3));
-            return { tf: true, truth: good ? 'TRUE' : 'FALSE', pre: FNDEF, eq: tx('f(x)=') + F(P([p, q, s]), P([1, -2 * h, h * h + k])),
-                post: TFQ('$x=' + h + '$ is an axis of symmetry of the curve of $f$.') };
+        // even / odd concepts
+        { t: 'easy', c: 'EVEN AND ODD FUNCTIONS (CONCEPTS, TRUE / FALSE)', m: () => {
+            const s = pick([
+                ['If $f$ is even, then the curve of $f$ is symmetric with respect to the $y$-axis.', true],
+                ['If $f$ is odd, then the curve of $f$ is symmetric with respect to the origin $O$.', true],
+                ['If $f$ is odd and defined at $0$, then $f(0)=0$.', true],
+                ['If $f$ is even, then $f(-x)=-f(x)$ for every $x$ of its domain.', false],
+                ['If $f$ is even and $f(3)=5$, then $f(-3)=5$.', true],
+                ['If $f$ is odd and $f(3)=5$, then $f(-3)=5$.', false],
+                ['If $f$ is odd and $f(2)=7$, then $f(-2)=-7$.', true],
+                ['The domain of an even function is symmetric with respect to $0$.', true],
+                ['If $f(0)=0$, then $f$ is odd.', false]
+            ]);
+            return { tf: true, truth: s[1] ? 'TRUE' : 'FALSE', pre: TFQ(s[0]), eq: '', post: '' };
+        } },
+        // parity of known functions
+        { t: 'easy', c: 'PARITY OF KNOWN FUNCTIONS (TRUE / FALSE)', m: () => {
+            const s = pick([
+                ['The function $x @mapsto x^2$ is even.', true],
+                ['The function $x @mapsto x^3$ is even.', false],
+                ['The function $x @mapsto x^3$ is odd.', true],
+                ['The function $x @mapsto |x|$ is even.', true],
+                ['The function $x @mapsto @dfrac{1}{x}$ is odd.', true],
+                ['The function $x @mapsto x^2+x$ is even.', false],
+                ['The function $x @mapsto x+1$ is odd.', false],
+                ['The constant function $x @mapsto 5$ is even.', true],
+                ['The function $x @mapsto @sqrt{x}$ is even.', false]
+            ]);
+            return { tf: true, truth: s[1] ? 'TRUE' : 'FALSE', pre: TFQ(s[0]), eq: '', post: '' };
+        } },
+        // value from parity
+        { t: 'easy', c: 'VALUE FROM PARITY', m: () => {
+            const a = ri(1, 6), b = nz(-9, 9), even = Math.random() < 0.5;
+            return { pre: Q('Let $f$ be ' + (even ? 'an even' : 'an odd') + ' function defined over $@mathbb{R}$ such that $f(' + a + ')=' + b + '$.'),
+                post: Q('Then $f(' + (-a) + ')=$'), res: NUM(even ? b : -b) };
+        } },
+        // value from an axis of symmetry
+        { t: 'easy', c: 'VALUE FROM AN AXIS OF SYMMETRY', m: () => {
+            let h = nz(-4, 4), p; do { p = ri(-5, 6); } while (p === h);
+            const y = nz(-8, 8);
+            return { pre: Q('The line $x=' + h + '$ is an axis of symmetry of the curve of $f$ and $f(' + p + ')=' + y + '$.'),
+                post: Q('Then $f(' + (2 * h - p) + ')=$'), res: NUM(y) };
+        } },
+
+        // ===================== MORE MEDIUM =====================
+        // even function with a squared parameter
+        { t: 'medium', c: 'EVEN FUNCTION (SQUARED PARAMETER)', m: () => {
+            const k = ri(2, 5), p = nz(-4, 4), r = nz(-5, 5);
+            return { pre: FNDEF, eq: tx('f(x)=') + T([[1, '(m^2 - ' + k * k + ')x^3'], [p, 'x^2'], [r, '']]),
+                post: Q('If $f$ is an even function, then the real values of $m$ are:'),
+                res: { ans: tx('m=' + k + ' @text{ or } m=' + (-k)), fakes: [tx('m=' + k * k), tx('m=' + k), tx('m=' + (-k)), tx('m=' + k * k + ' @text{ or } m=' + (-k * k)), tx('m=' + (k + 1) + ' @text{ or } m=' + (-(k + 1)))] } };
+        } },
+        // axis + a point, two parameters
+        { t: 'medium', c: 'TWO PARAMETERS (AXIS AND A POINT OF A PARABOLA)', m: () => {
+            const h = nz(-4, 4), a = -2 * h, b = ri(-6, 8); let p; do { p = nz(-4, 4); } while (p === 0);
+            const y = p * p + a * p + b;
+            return { pre: FNDEF, eq: tx('f(x)=') + T([[1, 'x^2'], [1, 'ax'], [1, 'b']]),
+                post: Q('If the line $x=' + h + '$ is an axis of symmetry of the curve of $f$ and the point $A(' + p + ',' + y + ')$ belongs to this curve, then:'),
+                res: { ans: PAIR(a, b), fakes: pairFakes(a, b) } };
+        } },
+        // center of a homographic function, two parameters
+        { t: 'medium', c: 'TWO PARAMETERS (CENTER OF A HOMOGRAPHIC FUNCTION)', m: () => {
+            let h, k; do { h = nz(-4, 4); k = nz(-4, 4); } while (-k * h - 3 === 0);
+            return { pre: FNDEF, eq: tx('f(x)=') + F(T([[1, 'ax'], [3, '']]), T([[1, 'x'], [1, 'b']])),
+                post: Q('If the point $I(' + h + ',' + k + ')$ is the center of symmetry of the curve of $f$, then:'),
+                res: { ans: PAIR(k, -h), fakes: pairFakes(k, -h) } };
+        } },
+        // shifted even powers, TRUE / FALSE
+        { t: 'medium', c: 'AXIS OF SYMMETRY (SHIFTED POWERS, TRUE / FALSE)', m: () => {
+            const h = nz(-4, 4), c = nz(-3, 3), d = ri(-5, 5), good = Math.random() < 0.5;
+            const claim = good ? h : pick([-h, h + 1, h - 1, 0, 2 * h].filter(x => x !== h));
+            const B = '(' + P([1, -h]) + ')';
+            return { tf: true, truth: good ? 'TRUE' : 'FALSE', pre: FNDEF, eq: tx('f(x)=') + T([[1, B + '^4'], [c, B + '^2'], [d, '']]),
+                post: TFQ('$x=' + claim + '$ is an axis of symmetry of the curve of $f$.') };
+        } },
+        // shifted cubic, center
+        { t: 'medium', c: 'CENTER OF SYMMETRY (SHIFTED CUBIC)', m: () => {
+            const m = nz(-2, 2), n = nz(-4, 4), h = nz(-4, 4), k = ri(-6, 6), I = (u, v) => 'I(' + u + ',' + v + ')', B = '(' + P([1, -h]) + ')';
+            return { pre: FNDEF, eq: tx('f(x)=') + T([[m, B + '^3'], [n, B], [k, '']]),
+                post: Q('The center of symmetry of the curve of $f$ is the point:'),
+                res: { ans: I(h, k), fakes: [I(-h, k), I(h, -k), I(k, h), I(-h, -k), I(h, k + n), I(h + 1, k)] } };
+        } },
+        // value from a center of symmetry
+        { t: 'medium', c: 'VALUE FROM A CENTER OF SYMMETRY', m: () => {
+            let h = ri(-3, 3), p; do { p = ri(-5, 6); } while (p === h);
+            const k = ri(-4, 4), y = ri(-6, 6);
+            return { pre: Q('The point $I(' + h + ',' + k + ')$ is a center of symmetry of the curve of $f$ and $f(' + p + ')=' + y + '$.'),
+                post: Q('Then $f(' + (2 * h - p) + ')=$'), res: NUM(2 * k - y) };
+        } },
+        // parity and the domain, TRUE / FALSE
+        { t: 'medium', c: 'PARITY AND THE DOMAIN (TRUE / FALSE)', m: () => {
+            const n = ri(1, 4), good = Math.random() < 0.5, hi = good ? n : n + ri(1, 3), o = pick([evP, odP])();
+            return { tf: true, truth: good ? 'TRUE' : 'FALSE',
+                pre: Q('Let $f$ be the function defined over $[' + (-n) + ';' + hi + ']$ by:'), eq: tx('f(x)=') + o.s,
+                post: TFQ('$f$ is ' + (o.k === 'e' ? 'an even' : 'an odd') + ' function.') };
         } }
     ];
 
     function buildProblem(g) {
         const o = g.m();
         return {
-            tier: g.t, categoryType: g.c, type: o.tf ? 'TF' : 'MCQ',
+            categoryType: g.c, type: o.tf ? 'TF' : 'MCQ',
             prompt: o.pre || '', equation: o.eq || '', post: o.post || '',
             pool: o.tf ? [] : buildChoices(o.res.ans, o.res.fakes),
             solution: o.tf ? o.truth : o.res.ans
@@ -451,9 +539,8 @@
 
     function generateEntireQuizSuite() {
         generatedSuite = [];
-        ['easy', 'medium', 'hard'].forEach(tier => {
-            const gens = shuffleArray(GENERATORS.filter(g => g.t === tier)).slice(0, APP_LIMITS.tiers[tier]);
-            gens.forEach(g => generatedSuite.push(buildProblem(g)));
+        ['easy', 'medium'].forEach(level => {
+            shuffleArray(GENERATORS.filter(g => g.t === level)).slice(0, APP_LIMITS.mix[level]).forEach(g => generatedSuite.push(buildProblem(g)));
         });
     }
 
@@ -479,7 +566,6 @@
 
         document.getElementById('idx-current').innerText = traversalIndex + 1;
         document.getElementById('idx-total').innerText = APP_LIMITS.totalItems;
-        document.getElementById('txt-tier-badge').innerText = activeProblem.tier + " tier";
 
         const equationBlock = activeProblem.equation ? `
             <div style="font-size:1.25rem; color: var(--primary); margin: 10px 0; text-align:center; overflow-x:auto;">

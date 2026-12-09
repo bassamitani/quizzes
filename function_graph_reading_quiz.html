@@ -71,7 +71,6 @@
             <div class="flex justify-between items-center border-b border-slate-200 pb-4 mb-5 flex-wrap gap-4">
                 <div class="flex items-center gap-4">
                     <span class="text-xs font-bold text-sky-600 uppercase tracking-widest">Question Tracker &middot; <span id="idx-current">0</span> / <span id="idx-total">0</span></span>
-                    <span id="txt-tier-badge" class="px-2.5 py-1 rounded-md text-xs font-extrabold uppercase bg-slate-100 text-slate-600">Tier</span>
                 </div>
 
                 <!-- TIMER COMPONENT: Grouped tightly inside the primary top header control area -->
@@ -163,7 +162,7 @@
     const APP_LIMITS = {
         totalItems: 20,
         allocatedDurationSeconds: 1500, // 25 minutes
-        tiers: { easy: 7, medium: 7, hard: 6 }
+        mix: { easy: 10, medium: 10 }   // internal balance only (not shown to students)
     };
 
     let generatedSuite = [];
@@ -490,7 +489,7 @@
     }
 
     // ==========================================================
-    // QUESTION GENERATORS  (22 engines: 8 easy, 8 medium, 6 hard)
+    // QUESTION GENERATORS  (simple + medium only)
     // Every engine draws a NEW curve and NEW numbers each time.
     // ==========================================================
     const GENERATORS = [
@@ -598,46 +597,94 @@
                 res: { ans: 'S=' + toSet(z), fakes: ['S=' + toSet([a + 1, b + 1]), 'S=' + toSet([-a, -b]), 'S=' + toSet([a, b + 1]), 'S=' + toSet([a - 1, b]), 'S=' + toSet([a])] } });
         } },
 
-        // ===================== HARD =====================
-        { t: 'hard', c: 'INEQUALITY f(x) ? k', m: () => {
-            const { M, op, y0, comps } = pickIneq(ALL, [-3, -2, -1, 0, 1, 2, 3]);
-            return mk(M, { post: Q('The solution set of $f(x)' + OPS[op] + y0 + '$ is:'), res: { ans: compsTex(comps), fakes: ineqFakes(M, op, y0, comps) } });
+        // ===================== MORE EASY =====================
+        { t: 'easy', c: 'VERTICAL ASYMPTOTE (TRUE / FALSE)', m: () => {
+            const M = pickModel(['hyper', 'ratio2']), good = Math.random() < 0.5;
+            const cand = M.vas.map(v => -v).concat(M.vas.map(v => v + 1), M.vas.map(v => v - 1), [M.h]).filter(v => !M.vas.includes(v));
+            const v = good ? pick(M.vas) : pick(cand);
+            return mk(M, { tf: true, truth: good ? 'TRUE' : 'FALSE', post: TFQ('The line $x=' + v + '$ is a vertical asymptote to $(C)$.') });
         } },
-        { t: 'hard', c: 'SET OF CONTINUITY', m: () => {
+        { t: 'easy', c: 'HORIZONTAL ASYMPTOTE (TRUE / FALSE)', m: () => {
+            const M = pickModel(['hyper', 'ratio2']), good = Math.random() < 0.5, h = M.h;
+            const v = good ? h : pick([-h, h + 1, h - 1, 0, 1, -1].filter(x => x !== h));
+            return mk(M, { tf: true, truth: good ? 'TRUE' : 'FALSE', post: TFQ('The line $y=' + v + '$ is a horizontal asymptote to $(C)$.') });
+        } },
+        { t: 'easy', c: 'y-INTERCEPT OF THE CURVE', m: () => {
+            const M = pickModel(ALL, M => { const y = M.f(0); return isFinite(y) && Math.abs(y - Math.round(y)) < EPS && Math.abs(y) <= 4; });
+            return mk(M, { num: true, val: Math.round(M.f(0)), post: Q('Write the ordinate of the point where $(C)$ meets the $y$-axis.') });
+        } },
+        { t: 'easy', c: 'SIGN OF f(a) (TRUE / FALSE)', m: () => {
+            const M = pickModel(ALL, M => intPts(M).some(p => p.y !== 0)), p = pick(intPts(M).filter(p => p.y !== 0)), askPos = Math.random() < 0.5;
+            return mk(M, { tf: true, truth: (askPos ? p.y > 0 : p.y < 0) ? 'TRUE' : 'FALSE',
+                post: TFQ('$f(' + p.x + ')$ is ' + (askPos ? 'positive' : 'negative') + '.') });
+        } },
+        { t: 'easy', c: 'DOMAIN OF DEFINITION (TRUE / FALSE)', m: () => {
+            const M = pickModel(['hyper', 'hole', 'sqrt', 'ratio2', 'parab']), good = Math.random() < 0.5;
+            let fakes = [RTEX, setR([0]), ']0;' + PI + '[', '[0;' + PI + '['];
+            if (M.excl.length) fakes = fakes.concat([setR(M.excl.map(x => -x)), setR(M.excl.map(x => x + 1)), setR(M.excl.map(x => x - 1))]);
+            else if (M.kind === 'sqrt') { const c = M.c; fakes = fakes.concat([']' + c + ';' + PI + '[', '[' + (-c) + ';' + PI + '[', ']' + MI + ';' + c + ']', '[' + c + ';' + PI + '[']); }
+            else if (M.kind === 'hole') fakes = fakes.concat([setR([M.c]), setR([M.c + 1]), setR([-M.c])]);
+            else fakes = fakes.concat([setR([M.p]), setR([M.q])]);
+            const S = good ? M.domTex : pick(fakes.filter(f => f !== M.domTex));
+            return mk(M, { tf: true, truth: good ? 'TRUE' : 'FALSE', post: TFQ('The domain of definition of $f$ is $' + S + '$.') });
+        } },
+        { t: 'easy', c: 'EXISTENCE OF AN ASYMPTOTE (TRUE / FALSE)', m: () => {
+            const want = Math.random() < 0.5, vert = Math.random() < 0.5;
+            const M = pickModel(want ? ['hyper', 'ratio2'] : ['parab', 'lines', 'hole', 'sqrt', 'cubic']);
+            return mk(M, { hideAsym: true, tf: true, truth: want ? 'TRUE' : 'FALSE',
+                post: TFQ(vert ? '$(C)$ has a vertical asymptote.' : '$(C)$ has a horizontal asymptote.') });
+        } },
+        { t: 'easy', c: 'AXIS OF SYMMETRY OF A PARABOLA', m: () => {
+            const M = pickModel(['parab']), p = M.p;
+            return mk(M, { post: Q('The axis of symmetry of $(C)$ is the line:'),
+                res: { ans: 'x=' + p, fakes: ['x=' + (-p), 'y=' + p, 'x=' + M.q, 'x=' + (p + 1), 'x=' + (p - 1)] } });
+        } },
+        { t: 'easy', c: 'EXTREMUM OF A PARABOLA', m: () => {
+            const M = pickModel(['parab']), up = M.lim.pos.s > 0;
+            return mk(M, { num: true, val: M.q, post: Q('Write the ' + (up ? 'minimum' : 'maximum') + ' value of $f$.') });
+        } },
+
+        // ===================== MORE MEDIUM =====================
+        { t: 'medium', c: 'EXISTENCE OF A LIMIT AT A POINT (TRUE / FALSE)', m: () => {
+            const M = pickModel(['lines', 'hole']), s = M.side[0], exists = Math.abs(s.l.v - s.r.v) < EPS;
+            return mk(M, { tf: true, truth: exists ? 'TRUE' : 'FALSE', post: TFQ('$') + LIM(String(s.x)) + '$ exists and is a real number.' });
+        } },
+        { t: 'medium', c: 'POINT OF DISCONTINUITY (ABSCISSA)', m: () => {
+            const M = pickModel(['hyper', 'lines', 'hole'], M => M.kind !== 'lines' || M.type !== 'kink');
+            return mk(M, { num: true, val: M.breaks[0], post: Q('Write the abscissa of the point at which $f$ is not continuous.') });
+        } },
+        { t: 'medium', c: 'NUMBER OF POINTS OF DISCONTINUITY', m: () => {
             const M = pickModel(['hyper', 'lines', 'hole', 'ratio2', 'parab', 'cubic']);
-            const bad = M.breaks.filter(b => M.classify(b) !== 'continuous' || !isFinite(M.f(b)));
-            const ans = bad.length ? setR(bad) : RTEX, base = bad.length ? bad : [0];
-            return mk(M, { post: Q('The function $f$ is continuous on:'), res: { ans, fakes: [RTEX, setR(base.map(x => x + 1)), setR(base.map(x => x - 1)), setR(base.map(x => -x)), setR(base.concat([base[0] + 2]))] } });
+            const n = M.breaks.filter(b => M.classify(b) !== 'continuous' || !isFinite(M.f(b))).length;
+            return mk(M, { num: true, val: n, post: Q('How many points of discontinuity does $f$ have?') });
         } },
-        { t: 'hard', c: 'INEQUALITY f(x) + m ? 0', m: () => {
-            const { M, op, y0, comps } = pickIneq(ALL, [-3, -2, -1, 1, 2, 3]);
-            const m = -y0, lhs = 'f(x)' + (m > 0 ? '+' : '-') + Math.abs(m);
-            return mk(M, { post: Q('The solution set of $' + lhs + OPS[op] + '0$ is:'), res: { ans: compsTex(comps), fakes: ineqFakes(M, op, y0, comps) } });
+        { t: 'medium', c: 'ALL THE ASYMPTOTES (EQUATIONS)', m: () => {
+            const M = pickModel(['hyper', 'ratio2']);
+            const set = (vs, h) => vs.map(v => 'x=' + v).concat(h === null ? [] : ['y=' + h]).join(tx(',@ '));
+            return mk(M, { post: Q('The equations of all the asymptotes to $(C)$ are:'),
+                res: { ans: set(M.vas, M.h), fakes: [set(M.vas, null), set([], M.h), set(M.vas, -M.h), set(M.vas.map(v => -v), M.h), set(M.vas.map(v => v + 1), M.h), set(M.vas.slice(0, 1), M.h), set(M.vas, M.h + 1)] } });
         } },
-        { t: 'hard', c: 'BEHAVIOUR OF f AT A POINT', m: () => {
-            const M = pickModel(['hyper', 'lines', 'hole', 'ratio2']);
-            let x0; if (Math.random() < 0.8) x0 = pick(M.breaks); else { const c = []; for (let x = -6; x <= 6; x++) if (isFinite(M.f(x)) && !M.breaks.includes(x)) c.push(x); x0 = pick(c); }
-            const O = { continuous: TXT('Continuous at this point'), hole: TXT('Not continuous: the limit exists'), jump: TXT('Not continuous: a jump'), infinite: TXT('Not continuous: infinite limit') };
-            const cl = M.classify(x0);
-            return mk(M, { post: Q('At $x=' + x0 + '$, the function $f$ is:'), res: { ans: O[cl], fakes: Object.keys(O).filter(k => k !== cl).map(k => O[k]) } });
+        { t: 'medium', c: 'VALUE AT A HOLE', m: () => {
+            const M = pickModel(['hole'], M => M.y1 !== null);
+            return mk(M, { num: true, val: M.y1, post: Q('Write the value of $f(' + M.c + ')$.') });
         } },
-        { t: 'hard', c: 'INEQUALITY (TRUE / FALSE)', m: () => {
-            const { M, op, y0, comps } = pickIneq(ALL, [-3, -2, -1, 0, 1, 2, 3]), good = Math.random() < 0.5;
-            const fk = ineqFakes(M, op, y0, comps).filter(t => t !== compsTex(comps)), S = good ? compsTex(comps) : pick(fk);
-            return mk(M, { tf: true, truth: good ? 'TRUE' : 'FALSE', post: TFQ('The solution set of $f(x)' + OPS[op] + y0 + '$ is $' + S + '$.') });
+        { t: 'medium', c: 'VALUE AT A JUMP POINT', m: () => {
+            const M = pickModel(['lines'], M => M.type !== 'kink');
+            return mk(M, { num: true, val: M.f(M.c), post: Q('Write the value of $f(' + M.c + ')$.') });
         } },
-        { t: 'hard', c: 'COMPOSITION: f(f(a))', m: () => {
-            const ok = M => intPts(M).some(p => p.x !== p.y && isFinite(M.f(p.y)) && Math.abs(M.f(p.y) - Math.round(M.f(p.y))) < EPS && Math.abs(M.f(p.y)) <= 4);
-            const M = pickModel(ALL, ok);
-            const p = pick(intPts(M).filter(p => p.x !== p.y && isFinite(M.f(p.y)) && Math.abs(M.f(p.y) - Math.round(M.f(p.y))) < EPS && Math.abs(M.f(p.y)) <= 4));
-            return mk(M, { num: true, val: Math.round(M.f(p.y)), post: Q('Write the value of $f(f(' + p.x + '))$.') });
+        { t: 'medium', c: 'NUMBER OF SOLUTIONS (TRUE / FALSE)', m: () => {
+            let M, y0;
+            for (let i = 0; i < 800; i++) { M = FAMS[pick(ALL)](); y0 = ri(-4, 4); const z = M.solveEq(y0); if (visible(z)) break; if (i === 799) throw new Error('count tf'); }
+            const n = M.solveEq(y0).length, good = Math.random() < 0.5, k = good ? n : pick([n + 1, Math.max(0, n - 1), n + 2].filter(x => x !== n));
+            return mk(M, { tf: true, truth: good ? 'TRUE' : 'FALSE',
+                post: TFQ('The equation $f(x)=' + y0 + '$ has exactly ' + k + ' solution' + (k === 1 ? '' : 's') + '.') });
         } }
     ];
 
     function buildProblem(g) {
         const o = g.m();
         return {
-            tier: g.t, categoryType: g.c, type: o.tf ? 'TF' : o.num ? 'NUM' : 'MCQ',
+            categoryType: g.c, type: o.tf ? 'TF' : o.num ? 'NUM' : 'MCQ',
             prompt: o.pre || '', svg: o.svg || '', equation: '', post: o.post || '',
             pool: (o.tf || o.num) ? [] : buildChoices(o.res.ans, o.res.fakes),
             val: o.num ? o.val : null,
@@ -647,9 +694,8 @@
 
     function generateEntireQuizSuite() {
         generatedSuite = [];
-        ['easy', 'medium', 'hard'].forEach(tier => {
-            const gens = shuffleArray(GENERATORS.filter(g => g.t === tier)).slice(0, APP_LIMITS.tiers[tier]);
-            gens.forEach(g => generatedSuite.push(buildProblem(g)));
+        ['easy', 'medium'].forEach(level => {
+            shuffleArray(GENERATORS.filter(g => g.t === level)).slice(0, APP_LIMITS.mix[level]).forEach(g => generatedSuite.push(buildProblem(g)));
         });
     }
 
@@ -688,7 +734,6 @@
 
         document.getElementById('idx-current').innerText = traversalIndex + 1;
         document.getElementById('idx-total').innerText = APP_LIMITS.totalItems;
-        document.getElementById('txt-tier-badge').innerText = activeProblem.tier + " tier";
 
         const postBlock = activeProblem.post ? `<div style="font-size:1.1rem; font-weight:600; margin-top:6px;">${activeProblem.post}</div>` : "";
         document.getElementById('math-prompt-container').innerHTML = `
